@@ -2,6 +2,7 @@ using System.Drawing;
 using ProjectIntercept.Config;
 using ProjectIntercept.Discord;
 using ProjectIntercept.Watcher;
+using ProjectIntercept.Supervision;
 
 namespace ProjectIntercept.UI;
 
@@ -9,7 +10,7 @@ namespace ProjectIntercept.UI;
 public sealed class SetupForm : Form
 {
     readonly Settings _s;
-    readonly TextBox _server = new(), _token = new() { UseSystemPasswordChar = true }, _guild = new(), _channel = new();
+    readonly TextBox _server = new(), _link = new(), _token = new() { UseSystemPasswordChar = true }, _guild = new(), _channel = new();
     readonly CheckBox _claude = new() { Text = "Use Claude Code as the watcher (fixes problems without you)", AutoSize = true }, _discord = new() { Text = "Enable the Discord bot", AutoSize = true };
     readonly Label _walkInfo = new() { AutoSize = true }, _claudeInfo = new() { AutoSize = true, ForeColor = Color.DimGray }, _dcInfo = new() { AutoSize = true, MaximumSize = new Size(480, 0) };
     public bool Launch { get; private set; }
@@ -24,7 +25,8 @@ public sealed class SetupForm : Form
         void Row(string label, TextBox t) { p.Controls.Add(new Label { Text = label, AutoSize = true }); p.Controls.Add(Wide(t)); }
 
         p.Controls.Add(H("1. Your private server"));
-        Row("Private server name (as shown in the game's Servers tab)", _server);
+        Row("Private server name (as shown in the game's Servers tab) - for your own server", _server);
+        Row("OR a private server link (for a server you do not own)", _link);
 
         p.Controls.Add(H("2. Walk to the Rocket Works"));
         p.Controls.Add(new Label { Text = "Recorded once; used to get back to the building after a respawn or rejoin.", AutoSize = true });
@@ -44,7 +46,7 @@ public sealed class SetupForm : Form
         go.Click += (_, _) => { if (Save()) { Launch = true; Close(); } };
         p.Controls.Add(go);
 
-        _server.Text = s.PrivateServerName; _claude.Checked = s.UseClaudeWatcher; _discord.Checked = s.Discord.Enabled; _guild.Text = s.Discord.GuildId; _channel.Text = s.Discord.ChannelName;
+        _server.Text = s.PrivateServerName; _link.Text = s.PrivateServerLink; _claude.Checked = s.UseClaudeWatcher; _discord.Checked = s.Discord.Enabled; _guild.Text = s.Discord.GuildId; _channel.Text = s.Discord.ChannelName;
         _token.PlaceholderText = s.Discord.Token.Length > 0 ? "(saved - leave empty to keep)" : "paste bot token";
         var found = ClaudeWatcher.FindClaude(); _claudeInfo.Text = found != null ? "Claude Code found. It will be started in its own window when you launch." : "Claude Code not found on PATH - untick this, or install it first. Without it you get a Discord ping instead.";
         UpdateWalk();
@@ -61,7 +63,9 @@ public sealed class SetupForm : Form
 
     bool Save()
     {
-        _s.PrivateServerName = _server.Text.Trim(); _s.UseClaudeWatcher = _claude.Checked; _s.Discord.Enabled = _discord.Checked;
+        _s.PrivateServerName = _server.Text.Trim(); _s.PrivateServerLink = _link.Text.Trim();
+        if (_s.PrivateServerLink.Length > 0 && Supervisor.LaunchLinkCheck(_s.PrivateServerLink) is { } bad) { MessageBox.Show(this, bad); return false; }
+        if (_s.PrivateServerName.Length == 0 && _s.PrivateServerLink.Length == 0) { MessageBox.Show(this, "Enter your private server name or a private server link."); return false; } _s.UseClaudeWatcher = _claude.Checked; _s.Discord.Enabled = _discord.Checked;
         if (_s.Discord.Enabled)
         {
             if (_token.Text.Trim().Length > 0) _s.Discord.Token = _token.Text.Trim();

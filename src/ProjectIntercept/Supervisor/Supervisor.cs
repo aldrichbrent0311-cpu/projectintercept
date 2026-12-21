@@ -94,6 +94,29 @@ public sealed class Supervisor
     }
     static void ClearHuman() { AppState.NeedsHuman = null; try { File.Delete(AppPaths.NeedsHuman); } catch { } }
 
+    // ------------------------------------------------------------------ joining by link
+    /// <summary>
+    /// Opens a private server link (https://www.roblox.com/games/ID/Name?privateServerLinkCode=CODE). When it has both parts it uses the roblox:// protocol
+    /// (no browser prompt); any other link (e.g. a share link) is opened as-is, and the browser may ask once to open Roblox.
+    /// </summary>
+    public static string LaunchLink(string link)
+    {
+        var place = System.Text.RegularExpressions.Regex.Match(link, @"games/(\d+)"); var code = System.Text.RegularExpressions.Regex.Match(link, @"privateServerLinkCode=([\w-]+)");
+        var url = place.Success && code.Success ? $"roblox://placeId={place.Groups[1].Value}&linkCode={code.Groups[1].Value}" : link;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || !(u.Scheme is "https" or "roblox")) return "not a valid Roblox link";
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); return null;
+    }
+
+    public static string LaunchLinkCheck(string link) => Uri.TryCreate(link, UriKind.Absolute, out var u) && u.Scheme == "https" && u.Host.EndsWith("roblox.com") ? null : "The link must be an https://www.roblox.com/... private server link.";
+
+    bool JoinByLink()
+    {
+        var err = LaunchLink(_s.PrivateServerLink); if (err != null) { NeedHuman("private server link: " + err, null); return false; }
+        Rec("Recovering: joining via private server link");
+        for (int i = 0; i < 30 && !Roblox.Running; i++) Thread.Sleep(2000);   // Roblox starting up
+        Thread.Sleep(20_000); return Roblox.Running;
+    }
+
     // ------------------------------------------------------------------ recovery
     bool Recover(string why)
     {
@@ -101,6 +124,8 @@ public sealed class Supervisor
         _fill.Stop();
         for (int i = 0; i < 360 && !Online(); i++) { Rec("Recovering: waiting for internet"); BeatSleep(5000); }   // up to 30 min
         if (!Online()) { NeedHuman("internet has been down 30+ min", null); return false; }
+        bool link = !string.IsNullOrWhiteSpace(_s.PrivateServerLink);
+        if (!Roblox.Running && link) JoinByLink();
         if (!Roblox.Running) { NeedHuman("Roblox is not running - open it and join your private server (auto-launch is not supported)", null); return false; }
         int unknown = 0; List<OcrWord> w = null; var serverWord = Regex.Escape((_s.PrivateServerName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "");
         for (int step = 0; step < 25; step++)
@@ -110,6 +135,7 @@ public sealed class Supervisor
             {
                 case "menu": Rec("Recovering: Assembly Control is open - restarting fill"); ClearHuman(); return true;
                 case "dialog": { var b = w.FirstOrDefault(x => Rx(x.Text, "^(Leave|OK)$")); if (b != null) Click(b); else Input.Press("ESC"); Thread.Sleep(5000); break; }
+                case "gamepage" or "servers" when link: if (!JoinByLink()) { NeedHuman("could not start Roblox from the private server link", w); return false; } break;
                 case "gamepage":
                 {
                     Input.Scroll(720, 480, -6000); Thread.Sleep(1000); var w2 = Scr();

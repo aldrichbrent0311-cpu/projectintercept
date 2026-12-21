@@ -9,6 +9,7 @@ namespace ProjectIntercept.Config;
 public sealed class Settings
 {
     public string PrivateServerName { get; set; } = "";
+    public string PrivateServerLink { get; set; } = "";   // optional: a private server link (works for servers you do not own)
     public bool UseClaudeWatcher { get; set; } = true;
     public bool WalkRecorded { get; set; }
     public bool SetupDone { get; set; }

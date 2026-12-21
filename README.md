@@ -13,7 +13,7 @@ dotnet build src/ProjectIntercept -c Release
 src/ProjectIntercept/bin/Release/net9.0-windows10.0.19041.0/ProjectIntercept.exe
 ```
 
-First start opens **Setup**: private server name, record a walk (F6 start/stop), Claude Code watcher on/off, Discord (token, server ID, channel name), then **Save and launch**. Roblox must be maximized (profile `1440x1009`; add other sizes to `Assets/profiles.json`).
+First start opens **Setup**: your private server name, or a private server link for a server you do not own (rejoin then opens the link instead of using the Servers tab), record a walk (F6 start/stop), Claude Code watcher on/off, Discord (token, server ID, channel name), then **Save and launch**. Roblox must be maximized (profile `1440x1009`; add other sizes to `Assets/profiles.json`).
 
 ## Controls
 
