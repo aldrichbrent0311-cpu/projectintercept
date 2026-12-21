@@ -10,3 +10,4 @@ needs_human.*
 *.hb
 status.json
 discord.msg
+out/
