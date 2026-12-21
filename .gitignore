@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+*.user
+settings.json
+list.json
+walks/
+logs/
+needs_human.*
+*.hb
+status.json
+discord.msg

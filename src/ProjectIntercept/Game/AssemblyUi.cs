@@ -1,0 +1,154 @@
+using System.Text.RegularExpressions;
+using ProjectIntercept.Vision;
+
+namespace ProjectIntercept.Game;
+
+/// <summary>The Rocket Works "Assembly Control" menu: open/close, find an Assemble button, read the build queue, order items, read cash.</summary>
+public sealed class AssemblyUi
+{
+    readonly ScreenProfile _p; readonly Catalog _cat; readonly FillStatus _st;
+    readonly Glyphs.Templates _cashTpl;
+    public int QueueCap { get; }
+
+    public AssemblyUi(ScreenProfile p, Catalog cat, FillStatus status, int queueCap, Glyphs.Templates cashTemplates)
+    { _p = p; _cat = cat; _st = status; QueueCap = queueCap; _cashTpl = cashTemplates; }
+
+    public bool Has(int[] rect, string rx) => Regex.IsMatch(Display.Text(Display.Read(rect[0], rect[1], rect[2], rect[3], 3)), rx, RegexOptions.IgnoreCase);
+
+    /// <summary>Closes whatever panel is covering the screen (assembly menu, inventory, building card, War Room, placement mode).</summary>
+    public void EnsureClosed()
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            if (_p.FactoryRect != null && Has(_p.FactoryRect, @"FACTORY|YOUR\s*BUILDING|PICK\s*UP|HEALTH")) { Input.Click(_p.FactoryX[0], _p.FactoryX[1]); continue; }   // building card opens when a click lands on the factory
+            if (Has(new[] { 460, 40, 520, 36 }, "ROTATE|CANCEL")) { Input.Press("X"); continue; }                                                        // a hotbar item is in placement mode
+            if (Has(new[] { 20, 100, 200, 30 }, @"WAR\s*ROOM")) { Input.Click(327, 115); continue; }                                                     // War Room panel left open
+            if (Has(_p.AsmTitle, @"ASSEMBLY\s*CONTROL")) { Input.Click(_p.AsmX[0], _p.AsmX[1]); continue; }
+            if (Has(_p.InvTitle, "INVENTORY")) { Input.Click(_p.InvX[0], _p.InvX[1]); continue; }
+            return;
+        }
+    }
+
+    public void Open()
+    {
+        EnsureClosed(); Input.Press("E");
+        if (!Has(_p.AsmTitle, @"ASSEMBLY\s*CONTROL")) throw new InvalidOperationException("Assembly Control did not open (stand at the Rocket Works)");
+    }
+
+    /// <summary>Cash from the leaderboard ("46.8M") or the big HUD number (shape-matched). Null if unreadable; display only.</summary>
+    public double? ReadCash()
+    {
+        if (_p.CashMode == "none" || _p.CashRect == null) return null;
+        var r = _p.CashRect;
+        if (_p.CashMode == "board")
+        {
+            var m = Regex.Match(Display.Text(Display.Read(r[0], r[1], r[2], r[3], 3)), @"(\d+(?:\.\d+)?)\s*([MBK])", RegexOptions.IgnoreCase);
+            if (!m.Success) return null;
+            return double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) * m.Groups[2].Value.ToUpperInvariant() switch { "M" => 1e6, "B" => 1e9, _ => 1e3 };
+        }
+        if (_cashTpl == null) return null;
+        for (int i = 0; i < 3; i++)   // a glyph that matches no template: read again
+        {
+            using var bmp = Display.Shot(r[0], r[1], r[2], r[3], 4, _p.CashThresh);
+            var txt = _cashTpl.Match(Glyphs.Read(bmp)); var digits = Regex.Replace(txt, "[^0-9]", "");
+            if (!txt.Contains('?') && digits.Length >= 4) return double.Parse(digits);
+            Thread.Sleep(700);
+        }
+        return null;
+    }
+
+    /// <summary>Navigates to the item's tab / sub-tab / ballistic filter, scrolls until its Assemble button shows, returns the button centre.</summary>
+    public (int x, int y) FindButton(ItemDef a)
+    {
+        var tab = a.Tab == Division.Attack ? _p.TabAttack : _p.TabDefense; Input.Click(tab[0], tab[1]);
+        if (a.Tab == Division.Attack)
+        {
+            if (a.Group != "rockets" && _p.SubX == null) throw new InvalidOperationException($"profile {Roblox.ClientKey} has no sub-tab positions: only rockets can be built at this window size");
+            var sx = _p.SubX != null ? _p.SubX[a.Group] : _p.SubRockets[0];
+            Input.Click(sx, _p.SubRockets[1]); Thread.Sleep(600);
+            if (a.Pill != null) { Input.Scroll(_p.List[0], _p.List[1], 6000); Thread.Sleep(400); Input.Click(_p.PillX[a.Pill], _p.SubRockets[1] + _p.PillDY); Thread.Sleep(600); }   // the pill row scrolls with the list
+        }
+        Input.Scroll(_p.List[0], _p.List[1], 6000);
+        var rx = new Regex("ASSEMBLE.*" + a.PatSource, RegexOptions.IgnoreCase); var cr = _p.CardRect;
+        for (int i = 0; i < 30; i++)
+        {
+            var btn = Display.Read(cr[0], cr[1], cr[2], cr[3], 3).Where(w => rx.IsMatch(w.Line)).ToList();
+            if (btn.Count > 0)
+            {
+                var x = (btn.Min(w => w.L) + btn.Max(w => w.R)) / 2; var y = btn.Average(w => w.Y);
+                if (y > _p.BtnYMin && y < _p.BtnYMax) return ((int)Math.Round(x), (int)Math.Round(y));
+            }
+            Input.Scroll(_p.List[0], _p.List[1], _p.ScrollStep / 2);   // half step: a full step can jump over a whole card
+        }
+        throw new InvalidOperationException($"Assemble button for {a.Key} not found");
+    }
+
+    /// <summary>Waiting items in the queue: "IDLE" -> 0, "BUILDING . 22 MORE QUEUED" -> 22, null if unreadable.</summary>
+    public int? ReadQueue()
+    {
+        bool sawBuild = false; var q = _p.QueueRect;
+        foreach (var sc in new[] { 3, 2, 4, 3, 2 })   // the "N MORE QUEUED" number is sometimes dropped at one OCR scale
+        {
+            var t = Display.Text(Display.Read(q[0], q[1], q[2], q[3], sc));
+            if (Regex.IsMatch(t, "IDLE", RegexOptions.IgnoreCase)) return 0;
+            var m = Regex.Match(t, @"(\d+)\s*MORE", RegexOptions.IgnoreCase); if (m.Success) return int.Parse(m.Groups[1].Value);
+            if (Regex.IsMatch(t, "BUILD", RegexOptions.IgnoreCase)) sawBuild = true;
+        }
+        return sawBuild ? 0 : null;   // BUILDING at every scale and never a number = nothing waiting beyond the 2 lines
+    }
+
+    /// <summary>Is the queue really building this item? Throws only if it clearly shows a DIFFERENT item.</summary>
+    void VerifyCrafting(ItemDef a)
+    {
+        var q = _p.QueueRect; var t = Display.Text(Display.Read(q[0], q[1], q[2], q[3], 3));
+        if (a.Pat.IsMatch(t)) { Log.Fill($"  verified: queue is building {a.Key}"); _st.Phase = $"crafting {a.Key} (verified)"; return; }
+        var other = _cat.Items.Where(i => i.Key != a.Key && i.Pat.IsMatch(t)).Select(i => i.Key).ToList();
+        if (other.Count > 0) throw new InvalidOperationException($"queue is building {string.Join(',', other)} but we ordered {a.Key} - stopping so nothing wrong is built (queue text: {t})");
+        Log.Fill($"  (could not read the item name in the queue to verify {a.Key})");
+    }
+
+    public void WaitIdle(double sec, Action publish)
+    {
+        var deadline = Environment.TickCount64 + (long)((sec * 1.6 + 40) * 1000);
+        RunControl.Nap((int)(Math.Max(2, sec * 0.6) * 1000));
+        while (Environment.TickCount64 < deadline)
+        {
+            if (_p.CashMode == "board") { var c = ReadCash(); if (c != null) _st.Cash = c; }
+            publish();
+            if (Has(_p.QueueRect, "IDLE")) return;
+            RunControl.Nap(4000);
+        }
+        Log.Fill("queue did not report IDLE before timeout, continuing");
+    }
+
+    /// <summary>
+    /// Orders <paramref name="total"/> of the item, keeping the queue topped up to <see cref="QueueCap"/> and never clicking more than the free slots.
+    /// Returns how many it believes were accepted. It over-counts rather than under-counts so it cannot overbuild; the next ammo read catches any shortfall.
+    /// </summary>
+    public int Order(ItemDef a, int total, Action publish)
+    {
+        _st.Queued = new();
+        if (ReadQueue() != 0) { Log.Fill($"  queue not empty before starting {a.Key} - waiting for it to finish first"); _st.Phase = "waiting for the old queue to finish"; publish(); WaitIdle(60, publish); }
+        var (bx, by) = FindButton(a); int sent = 0, stalls = 0; bool verified = false; _st.Have.TryGetValue(a.Key, out var baseHave);
+        while (sent < total && stalls < 60)
+        {
+            var qn = ReadQueue();
+            if (qn == null) { RunControl.Nap(3000); stalls++; continue; }
+            int q = qn.Value, free = QueueCap - q;
+            if (free <= 0) { RunControl.Nap((int)(a.Sec * 2000)); continue; }                       // full: wait for ~4 builds
+            int n = Math.Min(free, total - sent); var sw = System.Diagnostics.Stopwatch.StartNew();
+            Input.BurstClick(bx, by, n);
+            Thread.Sleep(800); var q2 = ReadQueue();
+            if (!verified) { VerifyCrafting(a); verified = true; }
+            int drain = (int)Math.Ceiling(sw.Elapsed.TotalSeconds * 2 / a.Sec) + 2;                    // 2 lines: items that started/finished while we clicked and looked
+            int acc = n;
+            if (q2 is > 0 && q2 < q + n - drain) acc = Math.Max(0, q2.Value - q + drain);       // q2 = 0/IDLE only means it drained during the look: NOT a rejection
+            sent += acc;
+            int pending = q2 ?? q + n;
+            _st.Queued[a.Key] = pending; _st.Have[a.Key] = baseHave + Math.Max(0, sent - pending); _st.Phase = $"ordering {a.Key}  {sent}/{total}"; publish();
+            if (acc < n) { stalls++; Log.Fill($"  {a.Key}: only ~{acc} of {n} accepted (queue {q} -> {q2}) - out of cash? waiting 10s"); RunControl.Nap(10_000); }
+            else { stalls = 0; Log.Fill($"  {a.Key}: +{n} (queue was {q}, now ~{pending})  {sent}/{total}"); RunControl.Nap((int)(0.6 * n * a.Sec / 2 * 1000)); }   // wait ~60% of this batch so the lines never run dry
+        }
+        return sent;
+    }
+}

@@ -1,0 +1,268 @@
+{
+ "_readme": "Key = Roblox CLIENT size (game view, WxH). All coordinates are client-relative (0,0 = top-left of the game view), so the window can be moved but not resized. Make Roblox that size and fill.ps1 picks the profile automatically. Add a new entry to support another size.",
+ "1440x1009": {
+  "note": "Roblox maximized on a 1440x1080 screen (title bar 23px). Original mapping, converted from screen coords (y-23). Leaderboard cash mode.",
+  "Scale": 1.0,
+  "ScrollStep": -240,
+  "AsmX": [
+   1097,
+   290
+  ],
+  "TabAttack": [
+   456,
+   391
+  ],
+  "TabDefense": [
+   720,
+   391
+  ],
+  "SubRockets": [
+   429,
+   435
+  ],
+  "InvX": [
+   1075,
+   282
+  ],
+  "InvAmmo": [
+   838,
+   342
+  ],
+  "List": [
+   720,
+   617
+  ],
+  "CardRect": [
+   330,
+   422,
+   780,
+   315
+  ],
+  "BtnYMin": 447,
+  "BtnYMax": 717,
+  "QueueRect": [
+   330,
+   745,
+   780,
+   70
+  ],
+  "AsmTitle": [
+   330,
+   267,
+   800,
+   40
+  ],
+  "InvTitle": [
+   340,
+   262,
+   400,
+   40
+  ],
+  "AmmoRect": [
+   340,
+   367,
+   740,
+   360
+  ],
+  "AmmoScroll": [
+   710,
+   577
+  ],
+  "CashMode": "board",
+  "CashRect": [
+   1040,
+   72,
+   380,
+   70
+  ],
+  "CashThresh": 0,
+  "SubX": {
+   "rockets": 429,
+   "ballistic": 623,
+   "cruise": 817,
+   "drones": 1011
+  },
+  "PillX": {
+   "standard": 624,
+   "hypersonic": 742,
+   "nuclear": 860
+  },
+  "PillDY": 33,
+  "InvStrike": [
+   738,
+   342
+  ],
+  "InvAirDef": [
+   619,
+   342
+  ]
+ },
+ "800x599": {
+  "note": "Small window (client 800x599). The leaderboard covers the menu X at this size, so it must stay hidden; cash is read from the bottom-left HUD with menus closed.",
+  "Scale": 0.84,
+  "ScrollStep": -180,
+  "AsmX": [
+   709,
+   127
+  ],
+  "TabAttack": [
+   183,
+   212
+  ],
+  "TabDefense": [
+   400,
+   212
+  ],
+  "SubRockets": [
+   161,
+   247
+  ],
+  "InvX": [
+   700,
+   125
+  ],
+  "InvAmmo": [
+   500,
+   174
+  ],
+  "List": [
+   400,
+   380
+  ],
+  "CardRect": [
+   80,
+   268,
+   640,
+   225
+  ],
+  "BtnYMin": 280,
+  "BtnYMax": 481,
+  "QueueRect": [
+   75,
+   500,
+   420,
+   24
+  ],
+  "AsmTitle": [
+   75,
+   108,
+   420,
+   36
+  ],
+  "InvTitle": [
+   85,
+   108,
+   300,
+   32
+  ],
+  "AmmoRect": [
+   88,
+   195,
+   630,
+   335
+  ],
+  "AmmoScroll": [
+   400,
+   400
+  ],
+  "CashMode": "hud",
+  "CashRect": [
+   22,
+   408,
+   165,
+   30
+  ],
+  "CashThresh": 140,
+  "GlyphFile": "glyphs_800x599.json",
+  "FactoryRect": [
+   20,
+   145,
+   330,
+   120
+  ],
+  "FactoryX": [
+   327,
+   162
+  ]
+ },
+ "1920x1009": {
+  "note": "Roblox full screen on the 1920x1080 2nd monitor (client 1920x1009). Menu layout = the 1440x1009 profile shifted +240 px (menus are centred). Cash not read (CashMode none).",
+  "Scale": 1.0,
+  "ScrollStep": -240,
+  "AsmX": [
+   1337,
+   290
+  ],
+  "TabAttack": [
+   696,
+   391
+  ],
+  "TabDefense": [
+   960,
+   391
+  ],
+  "SubRockets": [
+   669,
+   435
+  ],
+  "InvX": [
+   1315,
+   282
+  ],
+  "InvAmmo": [
+   1078,
+   342
+  ],
+  "List": [
+   960,
+   617
+  ],
+  "CardRect": [
+   570,
+   422,
+   780,
+   315
+  ],
+  "BtnYMin": 447,
+  "BtnYMax": 717,
+  "QueueRect": [
+   570,
+   745,
+   780,
+   70
+  ],
+  "AsmTitle": [
+   570,
+   267,
+   800,
+   40
+  ],
+  "InvTitle": [
+   580,
+   262,
+   400,
+   40
+  ],
+  "AmmoRect": [
+   580,
+   367,
+   740,
+   360
+  ],
+  "AmmoScroll": [
+   950,
+   577
+  ],
+  "CashMode": "none",
+  "FactoryRect": [
+   15,
+   640,
+   340,
+   100
+  ],
+  "FactoryX": [
+   327,
+   660
+  ]
+ }
+}
