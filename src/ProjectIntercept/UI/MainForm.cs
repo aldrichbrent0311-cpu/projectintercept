@@ -120,14 +120,14 @@ public class MainForm : Form
         void H(string t) => c.Add(new Label { Text = t, Font = new Font(Font, FontStyle.Bold), AutoSize = true, Margin = new Padding(3, 14, 3, 4) });
         void Row(string label, TextBox t) { t.Width = 540; c.Add(new Label { Text = label, AutoSize = true }); c.Add(t); }
         H("Private server"); Row("Your own server: its name in the Servers tab", _server); Row("Or a private server link (for a server you don't own)", _link);
-        H("Walk to the Rocket Works"); var rec = Btn("Record walk"); rec.Click += (_, _) => { using var f = new RecorderForm(); f.ShowDialog(this); ShowWalks(); }; c.Add(rec); c.Add(_walks);
+        H("Walk to the Rocket Works"); var rec = Btn("Record or delete walks"); rec.Click += (_, _) => { using var f = new RecorderForm(); f.ShowDialog(this); ShowWalks(); }; c.Add(rec); c.Add(_walks);
         H("Watcher"); c.Add(_claude);
         H("Discord"); c.Add(_discord); Row("Bot token (stored encrypted for your Windows account)", _token); Row("Server ID", _guild); Row("Channel name", _channel);
         _server.Text = _s.PrivateServerName; _link.Text = _s.PrivateServerLink; _claude.Checked = _s.UseClaudeWatcher; _discord.Checked = _s.Discord.Enabled; _guild.Text = _s.Discord.GuildId; _channel.Text = _s.Discord.ChannelName;
         ShowWalks(); TokenHint();
     }
 
-    void ShowWalks() => _walks.Text = $"{Directory.GetFiles(AppPaths.Walks, "walk*.json").Length} recorded. Used to get back after a respawn or rejoin.";
+    void ShowWalks() => _walks.Text = $"{Walk.Files().Length} recorded. Used to get back after a respawn or rejoin.";
     void TokenHint() => _token.PlaceholderText = _s.Discord.Token.Length > 0 ? "(saved - leave empty to keep)" : "paste bot token";
 
     /// <summary>Settings save themselves (tab change, check, start, close); the checklist on Start says what is wrong with them.</summary>

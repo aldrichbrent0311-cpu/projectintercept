@@ -1,5 +1,4 @@
 using System.Net.NetworkInformation;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using ProjectIntercept.Config;
 using ProjectIntercept.Game;
@@ -45,39 +44,22 @@ public sealed class Supervisor
     }
 
     // ------------------------------------------------------------------ walking to the Rocket Works
-    /// <summary>Replays the key presses recorded in Settings with their original timing.</summary>
-    static void ReplayWalk(string path)
-    {
-        var ev = JsonSerializer.Deserialize<List<WalkEvent>>(File.ReadAllText(path)); RunControl.Touch(); Roblox.Focus();
-        var sw = System.Diagnostics.Stopwatch.StartNew();
-        foreach (var e in ev) { var wait = e.t - sw.ElapsedMilliseconds; if (wait > 0) Thread.Sleep((int)wait); Input.Raw(e.vk, e.down); }
-        Thread.Sleep(300);
-    }
-    public sealed record WalkEvent(int t, int vk, bool down);
-
     /// <summary>
-    /// From the spawn point: zoom out, turn ~150 degrees, left, forward, right. Verified by hand 4/4 (a short key tap first wakes the render/input;
-    /// without it the turn sometimes does not happen). Later tries use your recorded walks. ponytail: fixed timings, re-record in Settings if the map moves.
+    /// The built-in route from the spawn point: turn ~150 degrees, left, forward, right. Verified by hand 4/4.
+    /// ponytail: fixed timings for one map version; recorded walks go first when there are any.
     /// </summary>
-    static void WalkToBuilding(int i)
-    {
-        RunControl.Touch(); Roblox.Focus();
-        for (int n = 0; n < 3; n++) Input.Scroll(720, 480, -3000);
-        Thread.Sleep(1500); Input.Hold(39, 60); Input.Hold(37, 60); Thread.Sleep(600);
-        var walks = Directory.GetFiles(AppPaths.Walks, "walk*.json").OrderBy(f => f).ToArray();
-        if (i == 0 || walks.Length == 0) { Input.Hold(39, 1650); Input.Hold('A', 700); Input.Hold('W', 1000); Input.Hold('D', 450); return; }
-        ReplayWalk(walks[(i - 1) % walks.Length]);
-    }
+    static void BuiltInRoute() { Input.Hold(39, 1650); Input.Hold('A', 700); Input.Hold('W', 1000); Input.Hold('D', 450); }
 
     static bool TryOpen() { Input.Press("E"); Thread.Sleep(1200); return Rx(Display.Text(Scr()), @"ASSEMBLY\s*CONTROL"); }
 
     static bool ReachBuilding()
     {
-        int nw = Directory.GetFiles(AppPaths.Walks, "walk*.json").Length, max = nw > 0 ? 2 * nw : 3;
+        var walks = Walk.Files(); int max = walks.Length > 0 ? 2 * walks.Length : 3;
         for (int t = 1; t <= max; t++)
         {
             AppState.RecoveryText = $"Recovering: walking to Rocket Works (try {t}/{max})"; Log.Event(AppState.RecoveryText);
-            WalkToBuilding(t % 2 == 1 ? 0 : t / 2);   // odd tries: the verified route (after a respawn); even tries: your recorded walks in turn
+            Walk.Prepare();
+            if (walks.Length > 0 && t % 2 == 1) Walk.Replay(walks[t / 2]); else BuiltInRoute();   // odd tries: your recordings in turn; even tries: the built-in route
             if (TryOpen()) return true;
             foreach (var (k, ms) in new[] { ('D', 400), ('A', 800), ('W', 300), ('S', 600) }) { Input.Hold(k, ms); if (TryOpen()) return true; }   // small nudges around the door
             Log.Event($"Recovering: could not open Assembly Control, resetting character (try {t}/{max})");

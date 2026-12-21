@@ -47,6 +47,10 @@ static class Program
         var d = new Settings.DiscordSettings { Token = "abc.def" }; Check("token encrypt round-trip", d.Token == "abc.def" && d.TokenProtected != "abc.def");
         Check("update compare", Updater.IsNewer("v9.0.0", new Version(0, 3, 0)) && !Updater.IsNewer("v0.3.0", new Version(0, 3, 0)) && !Updater.IsNewer("junk", new Version(0, 3, 0)));
         Check("link check", Supervisor.LinkError("https://www.roblox.com/games/1/x?privateServerLinkCode=2") == null && Supervisor.LinkError("https://evilroblox.com/games/1") != null);
+        var raw = new byte[48]; raw[28] = 4; BitConverter.GetBytes(-7).CopyTo(raw, 36); BitConverter.GetBytes(3).CopyTo(raw, 40);   // RAWINPUT: right button down while moving
+        var ev = RawInput.Parse(raw, 24); Check("raw mouse parse", ev.Count == 2 && ev[0].Dx == -7 && ev[0].Dy == 3 && ev[1].Vk == Win32.VK_RBUTTON && ev[1].Down);
+        var walk = new List<WalkEvent> { new(0, 'W', true), new(5, dx: -7, dy: 3), new(9, 2, true, x: 700, y: 400), new(12, wheel: -120) }; Check("walk save/load", Walk.Parse(Walk.Serialize(walk)).SequenceEqual(walk));
+        Check("old walk format", Walk.Parse("[{\"t\":5,\"vk\":87,\"down\":true}]")[0] == new WalkEvent(5, 87, true));
         return bad;
     }
 }

@@ -20,9 +20,11 @@ internal static class Win32
     [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
     [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+    [DllImport("winmm.dll")] public static extern uint timeBeginPeriod(uint ms);
+    [DllImport("winmm.dll")] public static extern uint timeEndPeriod(uint ms);
     [DllImport("kernel32.dll")] public static extern bool AttachConsole(int pid);
 
-    public const int VK_END = 0x23, VK_F6 = 0x75, VK_F7 = 0x76, VK_F11 = 0x7A;
+    public const int VK_RBUTTON = 2, VK_END = 0x23, VK_F6 = 0x75, VK_F7 = 0x76, VK_F11 = 0x7A;
     public const int SW_RESTORE = 9, SW_MAXIMIZE = 3;
 
     /// <summary>True while the key is held down.</summary>

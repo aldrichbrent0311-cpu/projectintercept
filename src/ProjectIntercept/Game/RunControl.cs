@@ -30,10 +30,16 @@ public static class RunControl
 
     public static void Init() => Win32.Pressed(Win32.VK_F7);   // clear the stale "pressed since last call" bit so F7 does not auto-pause on start
 
-    public static void StopCheck()
+    /// <summary>Stop only (no pause, no anti-idle): for a walk, which must not be interrupted half way for anything else.</summary>
+    public static void ThrowIfStopped()
     {
         if (_token.IsCancellationRequested) throw new OperationCanceledException();
         if (Win32.IsDown(Win32.VK_END)) throw new AbortedException("ABORTED (End key)");
+    }
+
+    public static void StopCheck()
+    {
+        ThrowIfStopped();
         if (Win32.Pressed(Win32.VK_F7)) Paused = !Paused;                       // F7 toggles pause
         if (!Paused && Environment.TickCount - _lastIdleTick > AntiIdleMinutes * 60_000) AntiIdle();
         if (Paused) HoldWhilePaused();

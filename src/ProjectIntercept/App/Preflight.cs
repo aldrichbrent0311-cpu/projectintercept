@@ -62,7 +62,7 @@ public static class Preflight
 
     static Check Walks()
     {
-        var n = Directory.GetFiles(AppPaths.Walks, "walk*.json").Length;
+        var n = Walk.Files().Length;
         return n > 0 ? new("Walk", Level.Ok, $"{n} recorded") : new("Walk", Level.Warn, "none recorded - only the built-in route is used");
     }
 

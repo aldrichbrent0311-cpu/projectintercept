@@ -67,5 +67,6 @@ public static class Input
     {
         foreach (var vk in new[] { 'W', 'A', 'S', 'D', 0x20, 0x10, 0xA0, 37, 38, 39, 40 }) if (Win32.IsDown(vk)) Raw(vk, false);
         if (Win32.IsDown(1)) Win32.mouse_event(4, 0, 0, 0, 0);
+        if (Win32.IsDown(Win32.VK_RBUTTON)) Win32.mouse_event(16, 0, 0, 0, 0);
     }
 }
