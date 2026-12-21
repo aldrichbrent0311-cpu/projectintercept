@@ -61,4 +61,11 @@ public static class Input
         int ext = vk is >= 37 and <= 40 ? 1 : 0;
         Win32.keybd_event((byte)vk, (byte)Win32.MapVirtualKey((uint)vk, 0), 8 | ext | (down ? 0 : 2), 0);
     }
+
+    /// <summary>Stopping mid-walk or mid-click must not leave a key or the mouse button held down.</summary>
+    public static void ReleaseAll()
+    {
+        foreach (var vk in new[] { 'W', 'A', 'S', 'D', 0x20, 0x10, 0xA0, 37, 38, 39, 40 }) if (Win32.IsDown(vk)) Raw(vk, false);
+        if (Win32.IsDown(1)) Win32.mouse_event(4, 0, 0, 0, 0);
+    }
 }

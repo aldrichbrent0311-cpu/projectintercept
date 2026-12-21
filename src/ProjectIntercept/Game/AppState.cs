@@ -9,5 +9,4 @@ public static class AppState
     public static volatile string LastOutage;
     public static volatile bool InternetUp = true;
     public static volatile bool AbortRequested;          // End key
-    public static bool ClaudeWatcherEnabled;
 }

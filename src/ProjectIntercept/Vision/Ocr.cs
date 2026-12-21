@@ -13,6 +13,8 @@ public static class Ocr
 {
     static readonly OcrEngine Engine = OcrEngine.TryCreateFromUserProfileLanguages();
 
+    public static bool Available => Engine != null;
+
     public static List<OcrWord> Recognize(Bitmap bmp, int x, int y, double scale)
     {
         using var ms = new MemoryStream(); bmp.Save(ms, ImageFormat.Png); ms.Position = 0;

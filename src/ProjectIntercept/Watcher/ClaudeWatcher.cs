@@ -7,7 +7,7 @@ namespace ProjectIntercept.Watcher;
 /// <summary>
 /// Optional: a Claude Code session that watches Project Intercept and steps in when it needs a human (screens it cannot recognise, new dialogs).
 /// Claude Code runs "ProjectIntercept watch" as a background task; that command exits when needs_human appears or the app stops beating, which wakes Claude.
-/// Turn it off in Setup and the app just pings you on Discord instead.
+/// Turn it off in Settings and the app just pings you on Discord instead.
 /// </summary>
 public static class ClaudeWatcher
 {
@@ -36,6 +36,11 @@ It exits when the app needs a human (needs_human.txt in {AppPaths.Data}) or stop
 5. Start the watch task again.
 Pause (F7) belongs to the user: do nothing while the app is paused. Stop everything if the user holds End.";
 
+    static Process _proc;
+
+    /// <summary>Closes the Claude Code window this app opened (only that one).</summary>
+    public static void Stop() { try { _proc?.Kill(true); } catch { } _proc = null; }
+
     /// <summary>Starts Claude Code in its own console with the standing prompt. Returns an error message, or null when started.</summary>
     public static string Launch()
     {
@@ -43,7 +48,7 @@ Pause (F7) belongs to the user: do nothing while the app is paused. Stop everyth
         File.WriteAllText(PromptFile, Prompt());
         try
         {
-            Process.Start(new ProcessStartInfo("cmd.exe", $"/k \"\"{claude}\" \"Read {PromptFile} and follow it.\"\"") { WorkingDirectory = AppPaths.Data, UseShellExecute = true });
+            _proc = Process.Start(new ProcessStartInfo("cmd.exe", $"/k \"\"{claude}\" \"Read {PromptFile} and follow it.\"\"") { WorkingDirectory = AppPaths.Data, UseShellExecute = true });
             return null;
         }
         catch (Exception e) { return "Could not start Claude Code: " + e.Message; }

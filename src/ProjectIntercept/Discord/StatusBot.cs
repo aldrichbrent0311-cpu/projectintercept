@@ -71,7 +71,7 @@ public sealed class StatusBot
         string claudeLine; string warn = null;
         if (!_s.UseClaudeWatcher) claudeLine = "off - Discord ping only";
         else if (ClaudeWatcher.IsConnected()) claudeLine = ":green_circle: connected";
-        else { claudeLine = ":yellow_circle: **not running** (start it from Setup)"; warn = "W-NO-CLAUDE: Claude Code watcher is not running"; }
+        else { claudeLine = ":yellow_circle: **not running** (start it with START)"; warn = "W-NO-CLAUDE: Claude Code watcher is not running"; }
         if (!supOk) warn = "W-NO-SUPERVISOR: nothing is watching for disconnects";
         if (code != null) _redSince ??= DateTime.Now; else _redSince = null;
         var note = AppState.NeedsHuman; var recov = AppState.RecoveryText;

@@ -2,7 +2,7 @@ using ProjectIntercept.Config;
 
 namespace ProjectIntercept.Discord;
 
-/// <summary>What the setup wizard's "Test" button checks: token, server and channel name -> channel id, and who owns the bot.</summary>
+/// <summary>What the Start checklist checks: token, server and channel name -> channel id, and who owns the bot.</summary>
 public static class DiscordSetup
 {
     public sealed record Result(bool Ok, string Message, string BotName = null, string ChannelId = null, string OwnerId = null);
@@ -21,6 +21,7 @@ public static class DiscordSetup
             if (ch == null) return new Result(false, $"Bot '{bot}' is in the server but there is no text channel named '{name}'.", bot, null, owner);
             return new Result(true, $"OK: bot '{bot}', channel #{name} found.", bot, ch["id"]?.ToString(), owner);
         }
+        catch (HttpRequestException e) when (e.Message.StartsWith("Discord 401")) { return new Result(false, "Discord rejected the bot token - paste it again in Settings"); }
         catch (Exception e) { return new Result(false, "Discord check failed: " + e.Message); }
     }
 

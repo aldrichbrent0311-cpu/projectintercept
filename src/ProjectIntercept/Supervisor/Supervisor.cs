@@ -45,7 +45,7 @@ public sealed class Supervisor
     }
 
     // ------------------------------------------------------------------ walking to the Rocket Works
-    /// <summary>Replays the key presses recorded by the Setup wizard with their original timing.</summary>
+    /// <summary>Replays the key presses recorded in Settings with their original timing.</summary>
     static void ReplayWalk(string path)
     {
         var ev = JsonSerializer.Deserialize<List<WalkEvent>>(File.ReadAllText(path)); RunControl.Touch(); Roblox.Focus();
@@ -57,7 +57,7 @@ public sealed class Supervisor
 
     /// <summary>
     /// From the spawn point: zoom out, turn ~150 degrees, left, forward, right. Verified by hand 4/4 (a short key tap first wakes the render/input;
-    /// without it the turn sometimes does not happen). Later tries use your recorded walks. ponytail: fixed timings, re-record with Setup if the map moves.
+    /// without it the turn sometimes does not happen). Later tries use your recorded walks. ponytail: fixed timings, re-record in Settings if the map moves.
     /// </summary>
     static void WalkToBuilding(int i)
     {
@@ -107,14 +107,14 @@ public sealed class Supervisor
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); return null;
     }
 
-    public static string LaunchLinkCheck(string link) => Uri.TryCreate(link, UriKind.Absolute, out var u) && u.Scheme == "https" && u.Host.EndsWith("roblox.com") ? null : "The link must be an https://www.roblox.com/... private server link.";
+    public static string LinkError(string link) => Uri.TryCreate(link, UriKind.Absolute, out var u) && u.Scheme == "https" && (u.Host == "roblox.com" || u.Host.EndsWith(".roblox.com")) ? null : "The link must be an https://www.roblox.com/... private server link.";
 
     bool JoinByLink()
     {
         var err = LaunchLink(_s.PrivateServerLink); if (err != null) { NeedHuman("private server link: " + err, null); return false; }
         Rec("Recovering: joining via private server link");
-        for (int i = 0; i < 30 && !Roblox.Running; i++) Thread.Sleep(2000);   // Roblox starting up
-        Thread.Sleep(20_000); return Roblox.Running;
+        for (int i = 0; i < 30 && !Roblox.Running; i++) BeatSleep(2000);   // Roblox starting up
+        BeatSleep(20_000); return Roblox.Running;
     }
 
     // ------------------------------------------------------------------ recovery
@@ -126,7 +126,7 @@ public sealed class Supervisor
         if (!Online()) { NeedHuman("internet has been down 30+ min", null); return false; }
         bool link = !string.IsNullOrWhiteSpace(_s.PrivateServerLink);
         if (!Roblox.Running && link) JoinByLink();
-        if (!Roblox.Running) { NeedHuman("Roblox is not running - open it and join your private server (auto-launch is not supported)", null); return false; }
+        if (!Roblox.Running) { NeedHuman("Roblox is not running - open it and join your private server (or set a private server link and it is opened for you)", null); return false; }
         int unknown = 0; List<OcrWord> w = null; var serverWord = Regex.Escape((_s.PrivateServerName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "");
         for (int step = 0; step < 25; step++)
         {
@@ -175,12 +175,13 @@ public sealed class Supervisor
 
     void StartFill() { ClearHuman(); _fill.Start(); _t0 = _fill.StartedAt.ToUniversalTime().AddSeconds(5); Rec("idle (fill started)"); Log.Event("fill started"); }
 
-    void BeatSleep(int ms) { Beat(); Thread.Sleep(ms); }
+    CancellationToken _ct;
+    void BeatSleep(int ms) { Beat(); if (_ct.WaitHandle.WaitOne(ms)) throw new OperationCanceledException(); }
 
     // ------------------------------------------------------------------ main loop
     public void Run(CancellationToken ct)
     {
-        RunControl.Bind(ct);
+        _ct = ct; RunControl.Bind(ct);
         Log.Event("supervisor started"); Rec("idle (supervisor started)");
         bool fresh = !_fill.Alive;   // nothing running at start: go through the same recovery path
         while (!ct.IsCancellationRequested && !AppState.AbortRequested)
@@ -217,7 +218,7 @@ public sealed class Supervisor
             catch (AbortedException) { AppState.AbortRequested = true; Log.Event("aborted (End key)"); return; }
             catch (OperationCanceledException) { return; }
             catch (Exception e) { Log.Event("supervisor error: " + e.Message); Thread.Sleep(15_000); }
-            Thread.Sleep(20_000);
+            ct.WaitHandle.WaitOne(20_000);
         }
     }
 

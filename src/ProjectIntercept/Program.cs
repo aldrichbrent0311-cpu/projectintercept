@@ -1,5 +1,5 @@
 using ProjectIntercept.Config;
-using ProjectIntercept.Discord;
+using ProjectIntercept.App;
 using ProjectIntercept.Game;
 using ProjectIntercept.Vision;
 using ProjectIntercept.Native;
@@ -22,29 +22,17 @@ static class Program
         if (mode == "selftest") return SelfTest();
 
         using var single = new Mutex(true, "ProjectIntercept.Single", out var first);
-        if (!first) { MessageBox.Show("Project Intercept is already running."); return 1; }
-        ApplicationConfiguration.Initialize();
-        var s = Settings.Load();
-        if (mode != "run" || !s.SetupDone)
-        {
-            using var setup = new SetupForm(s); setup.ShowDialog();
-            if (!setup.Launch) return 0;
-        }
-        return RunAll(s);
+        if (!first) { ShowRunning(); return 0; }
+        ApplicationConfiguration.Initialize(); GoalList.EnsureFile();
+        Application.Run(new MainForm(Settings.Load()));
+        return 0;
     }
 
-    /// <summary>Status window + supervisor (which starts the fill) + Discord bots + optional Claude watcher.</summary>
-    static int RunAll(Settings s)
+    /// <summary>Opened twice: bring the window that is already there forward.</summary>
+    static void ShowRunning()
     {
-        EnsureListExists(); RunControl.Init();
-        using var cts = new CancellationTokenSource(); var fill = new FillHost();
-        AppState.ClaudeWatcherEnabled = s.UseClaudeWatcher;
-        var form = new StatusForm();
-        new Thread(() => new Supervisor(fill, s).Run(cts.Token)) { IsBackground = true, Name = "supervisor" }.Start();
-        if (s.Discord.Ready) { _ = Task.Run(() => new StatusBot(s, fill).RunAsync(cts.Token)); _ = Task.Run(() => new SlashBot(s).RunAsync(cts.Token)); }
-        if (s.UseClaudeWatcher && !ClaudeWatcher.IsConnected()) { var err = ClaudeWatcher.Launch(); if (err != null) { Log.Event(err); MessageBox.Show(err, "Claude Code watcher"); } }
-        var t = new System.Windows.Forms.Timer { Interval = 1000 }; t.Tick += (_, _) => { if (AppState.AbortRequested) form.Close(); }; t.Start();
-        Application.Run(form); cts.Cancel(); fill.Stop(); return 0;
+        foreach (var p in System.Diagnostics.Process.GetProcessesByName("ProjectIntercept"))
+            if (p.Id != Environment.ProcessId && p.MainWindowHandle != IntPtr.Zero) { Win32.ShowWindow(p.MainWindowHandle, Win32.SW_RESTORE); Win32.SetForegroundWindow(p.MainWindowHandle); }
     }
 
     /// <summary>Loads every asset and round-trips the encrypted token; touches no game, mouse or network.</summary>
@@ -57,8 +45,8 @@ static class Program
         Check($"profiles: {string.Join(",", ScreenProfile.All.Keys)}", ScreenProfile.All.ContainsKey("1440x1009"));
         Check("glyph templates", Glyphs.Templates.Load(AppPaths.Asset("glyphs_count.json")) != null);
         var d = new Settings.DiscordSettings { Token = "abc.def" }; Check("token encrypt round-trip", d.Token == "abc.def" && d.TokenProtected != "abc.def");
+        Check("update compare", Updater.IsNewer("v9.0.0", new Version(0, 3, 0)) && !Updater.IsNewer("v0.3.0", new Version(0, 3, 0)) && !Updater.IsNewer("junk", new Version(0, 3, 0)));
+        Check("link check", Supervisor.LinkError("https://www.roblox.com/games/1/x?privateServerLinkCode=2") == null && Supervisor.LinkError("https://evilroblox.com/games/1") != null);
         return bad;
     }
-
-    static void EnsureListExists() { if (!File.Exists(AppPaths.ListFile)) File.WriteAllText(AppPaths.ListFile, "{}"); }
 }

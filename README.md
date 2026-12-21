@@ -4,20 +4,24 @@ Ammo filler for the Roblox game *Project Intercept* (Rocket Works). It keeps bui
 
 **Safe by design:** it only sends mouse/keyboard input and reads screenshots (Windows OCR + digit shape matching). No injection, no game memory, no game files. Use it on your own account and private server.
 
-## Build and run
+## Get it
 
-Windows 10/11, .NET 9 SDK.
+Download `ProjectIntercept.exe` from [Releases](../../releases/latest) and run it: one file, nothing to install (Windows 10/11 x64). The exe is built from this source by [GitHub Actions](.github/workflows/build.yml). It is not code-signed, so SmartScreen may warn the first time.
 
-```
-dotnet build src/ProjectIntercept -c Release
-src/ProjectIntercept/bin/Release/net9.0-windows10.0.19041.0/ProjectIntercept.exe
-```
+## Use it
 
-First start opens **Setup**: your private server name, or a private server link for a server you do not own (rejoin then opens the link instead of using the Servers tab), record a walk (F6 start/stop), Claude Code watcher on/off, Discord (token, server ID, channel name), then **Save and launch**. Roblox must be maximized (profile `1440x1009`; add other sizes to `Assets/profiles.json`).
+Every time it opens, the **Start** tab checks app files, OCR, internet, private server, Roblox and its window size, walk, targets, Discord, Claude Code and updates. Red items block START, orange ones are only warnings.
 
-## Controls
+- **Targets**: the total of each item you want to have.
+- **Settings**: private server name, or a link for a server you do not own; record a walk (F6 start/stop); Claude Code watcher on/off; Discord token, server ID and channel name.
+- While running, the window sits in the taskbar and a small strip shows PAUSE / RESTART / STOP / CLOSE APP. F7 pauses, holding End stops. Closing the window ends everything.
+- Discord: `/add` and `/ammo` (owner only).
 
-F7 pause/resume, hold End to abort. `/add` and `/ammo` in Discord (owner only).
+Roblox must be maximized on a supported screen (`1440x1009` or `1920x1009` game view); add other sizes in `Assets/profiles.json`.
+
+## Build it yourself
+
+.NET 9 SDK: `dotnet run --project src/ProjectIntercept`. Pushing a tag such as `v0.3.0` makes the workflow build and publish a release.
 
 ## Layout
 
@@ -30,8 +34,9 @@ F7 pause/resume, hold End to abort. `/add` and `/ammo` in Discord (owner only).
 | `Supervisor` | rejoin / walk to the building / restart the fill |
 | `Discord` | status embed, `/add`, `/ammo`, setup test |
 | `Watcher` | optional Claude Code watcher (`ProjectIntercept watch`) |
-| `Tools` | `ProjectIntercept tool shot|ocr|key|click|scroll` |
-| `UI` | setup wizard, status strip, walk recorder |
+| `Tools` | `ProjectIntercept tool` (shot, ocr, state, key, click, scroll) |
+| `App` | start checklist, update check, start/stop engine |
+| `UI` | main window, status strip, walk recorder |
 
 Data lives in `%APPDATA%\ProjectIntercept` (override with `PROJECTINTERCEPT_HOME`). `ProjectIntercept selftest` checks assets without touching the game.
 
