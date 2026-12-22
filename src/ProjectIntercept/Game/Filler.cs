@@ -48,10 +48,10 @@ public sealed class Filler
     bool GoalChanged => _o.FixedGoal == null && GoalList.Stamp != _goalStamp;
 
     /// <summary>Reads every catalog item (not just the targets) - what /ammo and the "ammo" tool use.</summary>
-    public ScanResult ScanAll()
+    public ScanResult ScanAll(IReadOnlyCollection<string> keys = null)
     {
         var t0 = DateTime.Now;
-        try { return new ScanResult(t0, DateTime.Now, _reader.Read(_cat.Items.Select(i => i.Key).ToList()), null); }
+        try { return new ScanResult(t0, DateTime.Now, _reader.Read(keys ?? _cat.Items.Select(i => i.Key).ToList()), null); }
         catch (Exception e) when (e is not OperationCanceledException and not AbortedException) { return new ScanResult(t0, DateTime.Now, null, e.Message); }
     }
 

@@ -43,6 +43,9 @@ static class Program
         var cat = Catalog.Load(AppPaths.Asset("catalog.json")); Check($"catalog: {cat.Items.Count} items", cat.Items.Count == 33);
         Check("S400 tile regex", cat.Find("S400").Ammo.IsMatch("S400") && AmmoReader.IsS4S5("S400", "S-400 INTERCEPTOR"));
         Check($"profiles: {string.Join(",", ScreenProfile.All.Keys)}", ScreenProfile.All.ContainsKey("1440x1009"));
+        Check("profile digit files", ScreenProfile.All.Values.All(p => p.GlyphFile == null || Glyphs.Templates.Load(AppPaths.Asset(p.GlyphFile)) != null));
+        Level Win(string size, int scale, int launch = 0) => Preflight.WindowCheck(size, scale, launch == 0 ? scale : launch, true).Level;
+        Check("window check", Win("1920x1009", 100) == Level.Ok && Win("1920x991", 125) == Level.Fail && Win("1920x1080", 100) == Level.Fail && Win(null, 125) == Level.Fail && Win(null, 100) == Level.Warn && Win("1920x1009", 100, 125) == Level.Fail);
         Check("glyph templates", Glyphs.Templates.Load(AppPaths.Asset("glyphs_count.json")) != null);
         var d = new Settings.DiscordSettings { Token = "abc.def" }; Check("token encrypt round-trip", d.Token == "abc.def" && d.TokenProtected != "abc.def");
         Check("update compare", Updater.IsNewer("v9.0.0", new Version(0, 3, 0)) && !Updater.IsNewer("v0.3.0", new Version(0, 3, 0)) && !Updater.IsNewer("junk", new Version(0, 3, 0)));

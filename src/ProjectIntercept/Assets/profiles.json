@@ -186,7 +186,7 @@
   ]
  },
  "1920x1009": {
-  "note": "Roblox full screen on the 1920x1080 2nd monitor (client 1920x1009). Menu layout = the 1440x1009 profile shifted +240 px (menus are centred). Cash not read (CashMode none).",
+  "note": "Roblox maximized (not fullscreen) on a 1920x1080 screen at 100% Windows scaling (title bar 23px). Measured live. Menus = the 1440x1009 layout shifted +240 px (centred); cash is read from the bottom-left HUD with menus closed.",
   "Scale": 1.0,
   "ScrollStep": -240,
   "AsmX": [
@@ -253,7 +253,35 @@
    950,
    577
   ],
-  "CashMode": "none",
+  "CashMode": "hud",
+  "CashRect": [
+   30,
+   940,
+   292,
+   40
+  ],
+  "CashThresh": 224,
+  "GlyphFile": "glyphs_1920x1009.json",
+  "SubX": {
+   "rockets": 669,
+   "ballistic": 863,
+   "cruise": 1057,
+   "drones": 1251
+  },
+  "PillX": {
+   "standard": 864,
+   "hypersonic": 982,
+   "nuclear": 1100
+  },
+  "PillDY": 33,
+  "InvStrike": [
+   978,
+   342
+  ],
+  "InvAirDef": [
+   859,
+   342
+  ],
   "FactoryRect": [
    15,
    640,

@@ -21,8 +21,8 @@ public sealed class AssemblyUi
         for (int i = 0; i < 6; i++)
         {
             if (_p.FactoryRect != null && Has(_p.FactoryRect, @"FACTORY|YOUR\s*BUILDING|PICK\s*UP|HEALTH")) { Input.Click(_p.FactoryX[0], _p.FactoryX[1]); continue; }   // building card opens when a click lands on the factory
-            if (Has(new[] { 460, 40, 520, 36 }, "ROTATE|CANCEL")) { Input.Press("X"); continue; }                                                        // a hotbar item is in placement mode
-            if (Has(new[] { 20, 100, 200, 30 }, @"WAR\s*ROOM")) { Input.Click(327, 115); continue; }                                                     // War Room panel left open
+            if (Has(new[] { (Roblox.CW - 520) / 2, 17, 520, 36 }, @"ROTATE|X\s*CANCEL")) { Input.Press("X"); continue; }                                                        // a hotbar item is in placement mode
+            if (Has(new[] { 20, 77, 200, 45 }, @"\bROOM\b|TO\s*LAUNCH\s*YOUR")) { Input.Press("G"); continue; }                                                     // War Room panel left open
             if (Has(_p.AsmTitle, @"ASSEMBLY\s*CONTROL")) { Input.Click(_p.AsmX[0], _p.AsmX[1]); continue; }
             if (Has(_p.InvTitle, "INVENTORY")) { Input.Click(_p.InvX[0], _p.InvX[1]); continue; }
             return;

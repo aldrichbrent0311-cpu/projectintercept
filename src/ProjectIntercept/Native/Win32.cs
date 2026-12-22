@@ -20,6 +20,18 @@ internal static class Win32
     [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
     [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] public static extern int GetDpiForSystem();
+    [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, int flags);
+    [DllImport("shcore.dll")] static extern int GetDpiForMonitor(IntPtr monitor, int type, out int x, out int y);
+
+    /// <summary>Windows scaling in % right now on the screen showing <paramref name="h"/> (primary screen for 0). Asked per-monitor aware, so it is not the value from when the app started.</summary>
+    public static int ScalePercent(IntPtr h)
+    {
+        var old = SetThreadDpiAwarenessContext(-4);
+        try { return GetDpiForMonitor(MonitorFromWindow(h, 1), 0, out var x, out _) == 0 ? x * 100 / 96 : 100; }
+        finally { SetThreadDpiAwarenessContext(old); }
+    }
     [DllImport("winmm.dll")] public static extern uint timeBeginPeriod(uint ms);
     [DllImport("winmm.dll")] public static extern uint timeEndPeriod(uint ms);
     [DllImport("kernel32.dll")] public static extern bool AttachConsole(int pid);

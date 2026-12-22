@@ -53,11 +53,20 @@ public static class Preflight
 
     static Check Window()
     {
-        const string n = "Roblox window"; var known = string.Join(", ", ScreenProfile.All.Keys); var p = Roblox.Proc();
-        if (p == null) return new(n, Level.Warn, "checked once Roblox is open. Supported: " + known);
-        if (Win32.IsIconic(p.MainWindowHandle)) return new(n, Level.Warn, "minimized - START restores it");
-        Win32.GetClientRect(p.MainWindowHandle, out var r); var size = $"{r.Right}x{r.Bottom}";
-        return ScreenProfile.All.ContainsKey(size) ? new(n, Level.Ok, size) : new(n, Level.Warn, $"{size} - START maximizes it. Supported: {known}");
+        var p = Roblox.Proc(); var h = p?.MainWindowHandle ?? IntPtr.Zero; string size = null;
+        if (h != IntPtr.Zero && !Win32.IsIconic(h)) { Win32.GetClientRect(h, out var r); size = $"{r.Right}x{r.Bottom}"; }
+        return WindowCheck(size, Win32.ScalePercent(h), Win32.GetDpiForSystem() * 100 / 96, p != null);
+    }
+
+    /// <summary>Blocks START unless the Roblox window matches a screen profile. <paramref name="size"/> is null when it cannot be measured yet (closed or minimized): then only the scaling is judged.</summary>
+    internal static Check WindowCheck(string size, int scale, int scaleAtLaunch, bool running)
+    {
+        const string n = "Roblox window"; var known = string.Join(", ", ScreenProfile.All.Keys);
+        if (scale != scaleAtLaunch) return new(n, Level.Fail, $"Windows scaling changed to {scale}% while this app was open - close and reopen the app");   // sizes and clicks would be off until then
+        if (size != null && ScreenProfile.All.ContainsKey(size)) return new(n, Level.Ok, $"{size}, scaling {scale}%");
+        if (scale != 100) return new(n, Level.Fail, $"Windows scaling is {scale}% - set it to 100% (Settings > System > Display > Scale), then reopen this app");
+        if (size != null) return new(n, Level.Fail, $"{size} has no profile - maximize Roblox (not F11 fullscreen), then Check again. Supported: {known}");
+        return new(n, Level.Warn, (running ? "minimized - START restores it" : "checked once Roblox is open") + ". Supported: " + known);
     }
 
     static Check Walks()

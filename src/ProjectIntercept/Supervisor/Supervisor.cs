@@ -38,7 +38,7 @@ public sealed class Supervisor
         if (Rx(t, @"Disconnected|Reconnect|Error Code|lost connection|Connection Error")) return "dialog";
         if (Rx(t, @"Your private servers|Other Servers")) return "servers";
         if (Rx(t, @"COMMAND CONSOLE|OVERVIEW")) return "console";
-        if ((Rx(t, "FEEDBACK") && Rx(t, "SETTINGS")) || (Rx(t, "MISSIONS") && Rx(t, @"BATTERIES|WAR\s*ROOM"))) return "game";
+        if (new[] { "FEEDBACK", "SETTINGS", "MISSIONS", "BATTERIES", @"WAR\s*ROOM" }.Count(x => Rx(t, x)) >= 2) return "game";   // any two HUD buttons: OCR drops some over bright scenery
         if (Rx(t, @"Voice Chat|Server Size|Subgenre|Developer|Social Media|People Also Join|Top Songs|Servers") && Rx(t, "Home") && Rx(t, "Charts")) return "gamepage";   // the page can be scrolled anywhere
         return "unknown";
     }
