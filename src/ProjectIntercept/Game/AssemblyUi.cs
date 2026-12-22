@@ -110,7 +110,7 @@ public sealed class AssemblyUi
     public void WaitIdle(double sec, Action publish)
     {
         var deadline = Environment.TickCount64 + (long)((sec * 1.6 + 40) * 1000);
-        RunControl.Nap((int)(Math.Max(2, sec * 0.6) * 1000));
+        RunControl.Nap((int)(Math.Clamp(sec * 0.6, 2, 20) * 1000));   // short first wait: we poll for IDLE, so a long limit costs nothing
         while (Environment.TickCount64 < deadline)
         {
             if (_p.CashMode == "board") { var c = ReadCash(); if (c != null) _st.Cash = c; }
@@ -128,7 +128,7 @@ public sealed class AssemblyUi
     public int Order(ItemDef a, int total, Action publish)
     {
         _st.Queued = new();
-        if (ReadQueue() != 0) { Log.Fill($"  queue not empty before starting {a.Key} - waiting for it to finish first"); _st.Phase = "waiting for the old queue to finish"; publish(); WaitIdle(60, publish); }
+        if (ReadQueue() != 0) { Log.Fill($"  queue not empty before starting {a.Key} - waiting for it to finish first"); _st.Phase = "waiting for the old queue to finish"; publish(); WaitIdle(1700, publish); }   // 65 of the slowest item (GBI 49.5 s, 2 lines) = ~27 min
         var (bx, by) = FindButton(a); int sent = 0, stalls = 0; bool verified = false; _st.Have.TryGetValue(a.Key, out var baseHave);
         while (sent < total && stalls < 60)
         {
@@ -139,10 +139,13 @@ public sealed class AssemblyUi
             int n = Math.Min(free, total - sent); var sw = System.Diagnostics.Stopwatch.StartNew();
             Input.BurstClick(bx, by, n);
             Thread.Sleep(800); var q2 = ReadQueue();
+            if (q2 == 0 && Has(new[] { (Roblox.CW - 560) / 2, 55, 560, 55 }, @"MOVE\s*TO\s*YOUR|CONTROL\s*DOOR"))   // "MOVE TO YOUR FACTORY CONTROL DOOR TO ASSEMBLE ROCKETS"
+            { AppState.NotAtDoor = true; throw new InvalidOperationException("E-NOT-AT-DOOR too far from the factory door to build - the supervisor will walk there again"); }
             if (!verified) { VerifyCrafting(a); verified = true; }
             int drain = (int)Math.Ceiling(sw.Elapsed.TotalSeconds * 2 / a.Sec) + 2;                    // 2 lines: items that started/finished while we clicked and looked
             int acc = n;
-            if (q2 is > 0 && q2 < q + n - drain) acc = Math.Max(0, q2.Value - q + drain);       // q2 = 0/IDLE only means it drained during the look: NOT a rejection
+            if (q2 is > 0 && q2 < q + n - drain) acc = Math.Max(0, q2.Value - q + drain);       // q2 = 0/IDLE only means it drained during the look: NOT a rejection by itself
+            if (q2 == 0 && n > drain && Has(_p.QueueRect, "IDLE")) acc = 0;   // more than could have been built in that time, yet IDLE: nothing was accepted
             sent += acc;
             int pending = q2 ?? q + n;
             _st.Queued[a.Key] = pending; _st.Have[a.Key] = baseHave + Math.Max(0, sent - pending); _st.Phase = $"ordering {a.Key}  {sent}/{total}"; publish();

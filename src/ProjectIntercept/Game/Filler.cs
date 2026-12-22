@@ -124,7 +124,7 @@ public sealed class Filler
             _prevSent = _asm.Order(_cat.Find(k0), take, Publish);
             if (_prevSent == 0) { Log.Fill("nothing could be ordered this cycle, waiting 60s"); _asm.EnsureClosed(); RunControl.Nap(60_000); continue; }
             _st.Phase = "building (waiting for queue to empty)"; Publish();
-            _asm.WaitIdle(60, Publish);
+            _asm.WaitIdle(Math.Max(60, 34 * _cat.Find(k0).Sec), Publish);   // a full queue: 67 items on 2 lines
         }
     }
 

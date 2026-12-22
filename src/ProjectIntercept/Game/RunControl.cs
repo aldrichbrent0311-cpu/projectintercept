@@ -79,6 +79,6 @@ public static class RunControl
     {
         if (ms >= 2000) Act($"WAIT {ms / 1000}s - letting the build queue drain (no input)");
         var end = Environment.TickCount64 + ms;
-        while (Environment.TickCount64 < end) { StopCheck(); Thread.Sleep((int)Math.Clamp(end - Environment.TickCount64, 1, 200)); }
+        while (Environment.TickCount64 < end) { StopCheck(); FillStatus.Touch(); Thread.Sleep((int)Math.Clamp(end - Environment.TickCount64, 1, 200)); }
     }
 }

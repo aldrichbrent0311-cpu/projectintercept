@@ -17,7 +17,7 @@ public sealed class Engine
     public void Start(Settings s)
     {
         if (Running) return;   // never two copies driving the mouse
-        GoalList.EnsureFile(); RunControl.Init(); RunControl.Paused = RunControl.RestartRequested = AppState.AbortRequested = false;
+        GoalList.EnsureFile(); RunControl.Init(); RunControl.Paused = RunControl.RestartRequested = AppState.AbortRequested = AppState.NotAtDoor = false;
         _cts = new CancellationTokenSource(); var ct = _cts.Token;
         _thread = new Thread(() =>
         {

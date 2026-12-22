@@ -52,6 +52,16 @@ public sealed class Supervisor
 
     static bool TryOpen() { Input.Press("E"); Thread.Sleep(1200); return Rx(Display.Text(Scr()), @"ASSEMBLY\s*CONTROL"); }
 
+    static void ResetCharacter() { Input.Press("ESC"); Thread.Sleep(1000); Input.Press("R"); Thread.Sleep(1000); Input.Press("ENTER"); Thread.Sleep(8000); }
+
+    /// <summary>The fill found we stand too far from the door: close the menu and respawn, so the walk starts from the spawn point.</summary>
+    void LeaveBadSpot()
+    {
+        AppState.NotAtDoor = false; Rec("Recovering: not close enough to the factory door - respawning and walking again");
+        if (ScreenProfile.ForCurrentWindow() is { AsmX: { } x }) { RunControl.Touch(); Input.Click(x[0], x[1]); Thread.Sleep(1000); }
+        ResetCharacter();
+    }
+
     static bool ReachBuilding()
     {
         var walks = Walk.Files(); int max = walks.Length > 0 ? 2 * walks.Length : 3;
@@ -63,7 +73,7 @@ public sealed class Supervisor
             if (TryOpen()) return true;
             foreach (var (k, ms) in new[] { ('D', 400), ('A', 800), ('W', 300), ('S', 600) }) { Input.Hold(k, ms); if (TryOpen()) return true; }   // small nudges around the door
             Log.Event($"Recovering: could not open Assembly Control, resetting character (try {t}/{max})");
-            Input.Press("ESC"); Thread.Sleep(1000); Input.Press("R"); Thread.Sleep(1000); Input.Press("ENTER"); Thread.Sleep(8000);
+            ResetCharacter();
         }
         return false;
     }
@@ -113,6 +123,7 @@ public sealed class Supervisor
         for (int step = 0; step < 25; step++)
         {
             RunControl.StopCheck(); w = Scr(); var s = State(w); Rec($"Recovering: screen = {s} (step {step})");
+            if (AppState.NotAtDoor && s is "menu" or "game") { LeaveBadSpot(); continue; }
             switch (s)
             {
                 case "menu": Rec("Recovering: Assembly Control is open - restarting fill"); ClearHuman(); return true;

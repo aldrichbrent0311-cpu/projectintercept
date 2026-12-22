@@ -13,6 +13,9 @@ public sealed class FillStatus
 {
     public static volatile StatusSnapshot Current = new(DateTime.Now, "starting", 0, null, Array.Empty<StatusItem>());
 
+    /// <summary>A planned wait is not a stall: keeps the snapshot fresh while the filler sleeps.</summary>
+    public static void Touch() => Current = Current with { Updated = DateTime.Now };
+
     public string Phase = "starting";
     public double? Cash;
     public int Cycle;

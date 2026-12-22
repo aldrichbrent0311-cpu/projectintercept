@@ -54,6 +54,8 @@ static class Program
         var ev = RawInput.Parse(raw, 24); Check("raw mouse parse", ev.Count == 2 && ev[0].Dx == -7 && ev[0].Dy == 3 && ev[1].Vk == Win32.VK_RBUTTON && ev[1].Down);
         var walk = new List<WalkEvent> { new(0, 'W', true), new(5, dx: -7, dy: 3), new(9, 2, true, x: 700, y: 400), new(12, wheel: -120) }; Check("walk save/load", Walk.Parse(Walk.Serialize(walk)).SequenceEqual(walk));
         Check("old walk format", Walk.Parse("[{\"t\":5,\"vk\":87,\"down\":true}]")[0] == new WalkEvent(5, 87, true));
+        Dictionary<string, int> C(int n) => new() { ["MQ9"] = n }; var one = new[] { "MQ9" };
+        Check("rising counts", AmmoReader.StillRising(one, C(1067), C(1071)) && !AmmoReader.StillRising(one, C(1067), C(106)) && !AmmoReader.StillRising(one, C(1067), new()));
         return bad;
     }
 }

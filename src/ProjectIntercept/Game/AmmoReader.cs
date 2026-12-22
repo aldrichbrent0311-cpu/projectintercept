@@ -29,10 +29,15 @@ public sealed class AmmoReader
         {
             var cur = ReadOnce(keys);
             if (prev != null && keys.All(k => cur.TryGetValue(k, out var a) == prev.TryGetValue(k, out var b) && a == b)) return cur;
+            // items still finishing while we read: every count readable and only a little higher than last time is good enough
+            if (i >= 2 && prev != null && StillRising(keys, prev, cur)) { Log.Fill("  counts still rising (queue is building) - using the latest"); return cur; }
             prev = cur;
         }
         throw new InvalidOperationException("ammo OCR never stable");
     }
+
+    internal static bool StillRising(IEnumerable<string> keys, Dictionary<string, int> prev, Dictionary<string, int> cur) =>
+        keys.All(k => prev.TryGetValue(k, out var a) && cur.TryGetValue(k, out var b) && b >= a && b - a <= 80);
 
     Dictionary<string, int> ReadOnce(IReadOnlyCollection<string> keys)
     {
