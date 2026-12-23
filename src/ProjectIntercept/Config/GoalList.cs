@@ -45,6 +45,20 @@ public static class GoalList
         }
     }
 
+    /// <summary>Removes every target (what /clear does), keeping "_" comments. Returns what was removed.</summary>
+    public static List<string> Clear()
+    {
+        lock (Gate)
+        {
+            JsonObject o = null; var old = new List<string>();
+            try { if (File.Exists(AppPaths.ListFile)) o = JsonNode.Parse(File.ReadAllText(AppPaths.ListFile)) as JsonObject; } catch { }
+            o ??= new JsonObject { ["_help"] = Help };
+            foreach (var (k, v) in o.ToList()) if (!k.StartsWith('_')) { old.Add($"{k} {v}"); o.Remove(k); }
+            File.WriteAllText(AppPaths.ListFile, o.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            return old;
+        }
+    }
+
     public static void EnsureFile()
     {
         lock (Gate) { if (!File.Exists(AppPaths.ListFile)) File.WriteAllText(AppPaths.ListFile, new JsonObject { ["_help"] = Help }.ToJsonString(new JsonSerializerOptions { WriteIndented = true })); }

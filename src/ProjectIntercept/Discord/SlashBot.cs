@@ -11,7 +11,8 @@ namespace ProjectIntercept.Discord;
 /// Slash commands over the Discord gateway (it only RECEIVES interactions; replies go out over REST).
 /// /add &lt;division&gt; item total  - set a target in list.json (item is a dropdown with price and build time).
 /// /ammo - scan the inventory now and show everything grouped by category.
-/// Both are owner-only.
+/// /clear - remove every target from list.json.
+/// All are owner-only.
 /// </summary>
 public sealed class SlashBot
 {
@@ -50,8 +51,8 @@ public sealed class SlashBot
         };
         var ammo = new { name = "ammo", description = "Scan the inventory now and list all ammo by category" };
         _app ??= (await _api.GetAsync("oauth2/applications/@me"))["id"]?.ToString();
-        await _api.SendAsync(HttpMethod.Put, $"applications/{_app}/guilds/{_s.Discord.GuildId}/commands", new object[] { add, ammo });
-        _catStamp = File.GetLastWriteTimeUtc(AppPaths.Asset("catalog.json")); Log.Event("DISCORD /add + /ammo registered");
+        await _api.SendAsync(HttpMethod.Put, $"applications/{_app}/guilds/{_s.Discord.GuildId}/commands", new object[] { add, ammo, new { name = "clear", description = "Remove EVERY target from the fill list" } });
+        _catStamp = File.GetLastWriteTimeUtc(AppPaths.Asset("catalog.json")); Log.Event("DISCORD /add + /ammo + /clear registered");
     }
 
     // ------------------------------------------------------------------ gateway loop
@@ -94,7 +95,7 @@ public sealed class SlashBot
                 case 1: await SendWs(ws, new { op = 1, d = seq }, ct); break;
                 case 7: case 9: ws.Abort(); break;
                 case 0:
-                    if ((string)p["t"] == "READY") Log.Event("DISCORD gateway ready (/add + /ammo listening)");
+                    if ((string)p["t"] == "READY") Log.Event("DISCORD gateway ready (/add + /ammo + /clear listening)");
                     else if ((string)p["t"] == "INTERACTION_CREATE") { var d = p["d"]; _ = Task.Run(() => HandleAsync(d, ct), ct); }
                     break;
             }
@@ -120,15 +121,21 @@ public sealed class SlashBot
         try
         {
             if ((int)e["type"] != 2) return;
-            var name = (string)e["data"]["name"]; if (name is not ("add" or "ammo")) return;
+            var name = (string)e["data"]["name"]; if (name is not ("add" or "ammo" or "clear")) return;
             var uid = (string)(e["member"]?["user"]?["id"] ?? e["user"]?["id"]);
             if (uid != _s.Discord.OwnerId) { await ReplyAsync(e, "Only the owner can run this."); return; }
-            if (name == "ammo") await AmmoAsync(e, ct); else await AddAsync(e);
+            if (name == "ammo") await AmmoAsync(e, ct); else if (name == "clear") await ClearAsync(e); else await AddAsync(e);
         }
         catch (Exception ex) { Log.Event("DISCORD interaction failed: " + ex.Message); }
     }
 
     static string Hours(double h) => h < 1 ? $"{h * 60:N0} min" : $"{h:N1} h";
+
+    async Task ClearAsync(JsonNode e)
+    {
+        var old = GoalList.Clear(); Log.Event("DISCORD /clear removed: " + string.Join(", ", old));
+        await ReplyAsync(e, old.Count == 0 ? "The list is already empty." : $":wastebasket: **List cleared** ({old.Count} targets removed)\nWas: {string.Join(", ", old)}\nNo more orders after the current step. Missiles already in the game's queue still finish.");
+    }
 
     async Task AddAsync(JsonNode e)
     {

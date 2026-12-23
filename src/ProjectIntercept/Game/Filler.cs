@@ -85,7 +85,7 @@ public sealed class Filler
         {
             if (GoalChanged) { Log.Fill("list.json changed - reloading targets"); LoadGoal(); }
             DoScan();
-            if (_goal.Count == 0) { IdleUntilGoalChanges("no targets yet - add some with /add in Discord or edit list.json"); continue; }
+            if (_goal.Count == 0) { _prevSent = 0; _asm.EnsureClosed(); if (_o.Dry) return; IdleUntilGoalChanges("no targets yet - add some with /add in Discord or edit list.json"); continue; }
             _st.Cycle = cycle; _st.Phase = "reading ammo"; Publish();
             var keys = _goal.Keys.ToList();
             var cnt = _reader.Read(keys);
@@ -121,7 +121,7 @@ public sealed class Filler
             var k0 = Priority.Where(need.ContainsKey).Concat(_cat.Items.Select(i => i.Key).Where(k => need.ContainsKey(k) && !Priority.Contains(k))).First();
             int take = Math.Min(need[k0], _o.ChunkPerItem);
             Log.Fill($"  {k0} : ordering {take} (still need {need[k0]})");
-            _prevSent = _asm.Order(_cat.Find(k0), take, Publish);
+            _prevSent = _asm.Order(_cat.Find(k0), take, Publish, () => { if (GoalChanged) { Log.Fill("list.json changed - reloading targets"); LoadGoal(); } return _goal.ContainsKey(k0); });
             if (_prevSent == 0) { Log.Fill("nothing could be ordered this cycle, waiting 60s"); _asm.EnsureClosed(); RunControl.Nap(60_000); continue; }
             _st.Phase = "building (waiting for queue to empty)"; Publish();
             _asm.WaitIdle(Math.Max(60, 34 * _cat.Find(k0).Sec), Publish);   // a full queue: 67 items on 2 lines

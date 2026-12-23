@@ -125,13 +125,14 @@ public sealed class AssemblyUi
     /// Orders <paramref name="total"/> of the item, keeping the queue topped up to <see cref="QueueCap"/> and never clicking more than the free slots.
     /// Returns how many it believes were accepted. It over-counts rather than under-counts so it cannot overbuild; the next ammo read catches any shortfall.
     /// </summary>
-    public int Order(ItemDef a, int total, Action publish)
+    public int Order(ItemDef a, int total, Action publish, Func<bool> wanted)
     {
         _st.Queued = new();
         if (ReadQueue() != 0) { Log.Fill($"  queue not empty before starting {a.Key} - waiting for it to finish first"); _st.Phase = "waiting for the old queue to finish"; publish(); WaitIdle(1700, publish); }   // 65 of the slowest item (GBI 49.5 s, 2 lines) = ~27 min
         var (bx, by) = FindButton(a); int sent = 0, stalls = 0; bool verified = false; _st.Have.TryGetValue(a.Key, out var baseHave);
         while (sent < total && stalls < 60)
         {
+            if (!wanted()) { Log.Fill($"  {a.Key} is no longer on the list - no more orders"); break; }
             var qn = ReadQueue();
             if (qn == null) { RunControl.Nap(3000); stalls++; continue; }
             int q = qn.Value, free = QueueCap - q;

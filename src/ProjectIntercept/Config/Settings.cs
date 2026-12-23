@@ -20,7 +20,7 @@ public sealed class Settings
         public string GuildId { get; set; } = "";
         public string ChannelName { get; set; } = "";
         public string ChannelId { get; set; } = "";
-        public string OwnerId { get; set; } = "";          // pinged when a human is needed; the only user allowed to run /add and /ammo
+        public string OwnerId { get; set; } = "";          // pinged when a human is needed; the only user allowed to run /add, /ammo and /clear
 
         [JsonIgnore]
         public string Token

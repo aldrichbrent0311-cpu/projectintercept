@@ -56,6 +56,8 @@ static class Program
         Check("old walk format", Walk.Parse("[{\"t\":5,\"vk\":87,\"down\":true}]")[0] == new WalkEvent(5, 87, true));
         Dictionary<string, int> C(int n) => new() { ["MQ9"] = n }; var one = new[] { "MQ9" };
         Check("rising counts", AmmoReader.StillRising(one, C(1067), C(1071)) && !AmmoReader.StillRising(one, C(1067), C(106)) && !AmmoReader.StillRising(one, C(1067), new()));
+        if (Environment.GetEnvironmentVariable("PROJECTINTERCEPT_HOME") != null)   // writes list.json: only in a throwaway data folder
+        { GoalList.Set("GRAD", 5); GoalList.Set("MQ9", 7); Check("clear list", GoalList.Clear().Count == 2 && GoalList.Read(cat.Has).Count == 0 && GoalList.Clear().Count == 0); }
         return bad;
     }
 }
