@@ -1,4 +1,5 @@
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 
@@ -7,7 +8,8 @@ namespace ProjectIntercept.Discord;
 public sealed class IeaPromoter : IDisposable
 {
     private static readonly HttpClient Http = new();
-    private readonly string _webhookUrl;
+    private readonly string _channelId;
+    private readonly string _userToken;
     private readonly TimeSpan _interval = TimeSpan.FromSeconds(330); // 5m 30s
     private CancellationTokenSource _cts;
     private Task _loopTask;
@@ -50,11 +52,15 @@ Joining the IEA means gaining protection, resources, connections, and a POWERFUL
 YOUR SUCCESS IS OUR STRENGTH. OUR UNITY IS TO FIGHT AGAINST THE OPPS AND BE THE BEST WE CAN.
 """;
 
-    public IeaPromoter(string webhookUrl) => _webhookUrl = webhookUrl;
+    public IeaPromoter(string channelId, string userToken)
+    {
+        _channelId = channelId;
+        _userToken = userToken;
+    }
 
     public void Start()
     {
-        if (string.IsNullOrWhiteSpace(_webhookUrl) || _loopTask != null)
+        if (string.IsNullOrWhiteSpace(_channelId) || string.IsNullOrWhiteSpace(_userToken) || _loopTask != null)
             return;
 
         _cts = new CancellationTokenSource();
@@ -78,9 +84,14 @@ YOUR SUCCESS IS OUR STRENGTH. OUR UNITY IS TO FIGHT AGAINST THE OPPS AND BE THE 
     {
         try
         {
+            var url = $"https://discord.com/api/v9/channels/{_channelId}/messages";
             var payload = JsonSerializer.Serialize(new { content = MessageText });
-            using var content = new StringContent(payload, Encoding.UTF8, "application/json");
-            using var resp = await Http.PostAsync(_webhookUrl, content, ct);
+
+            using var req = new HttpRequestMessage(HttpMethod.Post, url);
+            req.Headers.TryAddWithoutValidation("Authorization", _userToken);
+            req.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+
+            using var resp = await Http.SendAsync(req, ct);
             resp.EnsureSuccessStatusCode();
         }
         catch (OperationCanceledException) { }
