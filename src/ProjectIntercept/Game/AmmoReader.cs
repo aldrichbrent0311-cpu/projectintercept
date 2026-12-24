@@ -14,7 +14,7 @@ public sealed class AmmoReader
     static readonly Regex TileCountRx = new(@"^\?{0,3}x(\d{1,7})$", RegexOptions.Compiled);   // stray '?' glyphs at the tile edge are ignored
 
     readonly ScreenProfile _p; readonly Catalog _cat; readonly AssemblyUi _asm; readonly Glyphs.Templates _tileTpl;
-    readonly HashSet<string> _seen = new();
+    readonly HashSet<string> _seen = new(); Dictionary<string, int> _lastScan = new();
     public readonly Dictionary<string, int> LastKnown = new();
 
     public AmmoReader(ScreenProfile p, Catalog cat, AssemblyUi asm, Glyphs.Templates tileTemplates) { _p = p; _cat = cat; _asm = asm; _tileTpl = tileTemplates; }
@@ -27,7 +27,7 @@ public sealed class AmmoReader
         Dictionary<string, int> prev = null;
         for (int i = 0; i < 5; i++)
         {
-            var cur = ReadOnce(keys); if (scan) return cur;   // /ammo: one look, so the queue does not run dry meanwhile
+            var cur = ReadOnce(keys, scan); if (scan) return _lastScan = cur;   // /ammo: one look, so the queue does not run dry meanwhile
             if (prev != null && keys.All(k => cur.TryGetValue(k, out var a) == prev.TryGetValue(k, out var b) && a == b)) return cur;
             // items still finishing while we read: every count readable and only a little higher than last time is good enough
             if (i >= 2 && prev != null && StillRising(keys, prev, cur)) { Log.Fill("  counts still rising (queue is building) - using the latest"); return cur; }
@@ -46,7 +46,7 @@ public sealed class AmmoReader
     internal static bool StillRising(IEnumerable<string> keys, Dictionary<string, int> prev, Dictionary<string, int> cur) =>
         keys.All(k => prev.TryGetValue(k, out var a) && cur.TryGetValue(k, out var b) && b >= a && b - a <= 80);
 
-    Dictionary<string, int> ReadOnce(IReadOnlyCollection<string> keys)
+    Dictionary<string, int> ReadOnce(IReadOnlyCollection<string> keys, bool scan = false)
     {
         _seen.Clear(); _asm.EnsureClosed(); Input.Press("B");
         if (!_asm.Has(_p.InvTitle, "INVENTORY")) throw new InvalidOperationException("Field Inventory did not open");
@@ -68,7 +68,8 @@ public sealed class AmmoReader
                     Input.Scroll(sc[0], sc[1], _p.ScrollStep);
                 }
                 var unres = tkeys.Where(k => !got.ContainsKey(k) && !_seen.Contains(k)).ToList();
-                if (unres.Count == 0 || (!unres.Any(k => OriginalKeys.Contains(k)) && si >= 1)) break;   // not-owned items: two scales must both miss the tile before we call it 0
+                if (unres.Count == 0 || (scan && unres.All(k => _lastScan.TryGetValue(k, out var z) && z == 0)) || (   // last scan: still none of it = no second look
+                    !unres.Any(k => OriginalKeys.Contains(k)) && si >= 1)) break;   // not-owned items: two scales must both miss the tile before we call it 0
                 si++;
             }
         }
