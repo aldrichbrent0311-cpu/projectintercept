@@ -38,6 +38,7 @@ Roblox must be maximized (not F11 fullscreen) with Windows scaling at **100%** (
 | `App` | start checklist, update check, start/stop engine |
 | `UI` | main window, status strip, walk recorder |
 
+
 Data lives in `%APPDATA%\ProjectIntercept` (override with `PROJECTINTERCEPT_HOME`). `ProjectIntercept selftest` checks assets without touching the game.
 
 ## Status
