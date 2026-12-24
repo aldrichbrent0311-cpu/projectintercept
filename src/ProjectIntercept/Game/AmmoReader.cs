@@ -22,7 +22,7 @@ public sealed class AmmoReader
     bool ShapeMode => _p.Scale == 1.0 && _tileTpl != null;
 
     /// <summary>Two identical consecutive reads are required.</summary>
-    public Dictionary<string, int> Read(IReadOnlyCollection<string> keys)
+    public Dictionary<string, int> Read(IReadOnlyCollection<string> keys, bool scan = false)
     {
         Dictionary<string, int> prev = null;
         for (int i = 0; i < 5; i++)
@@ -30,10 +30,17 @@ public sealed class AmmoReader
             var cur = ReadOnce(keys);
             if (prev != null && keys.All(k => cur.TryGetValue(k, out var a) == prev.TryGetValue(k, out var b) && a == b)) return cur;
             // items still finishing while we read: every count readable and only a little higher than last time is good enough
-            if (i >= 2 && prev != null && StillRising(keys, prev, cur)) { Log.Fill("  counts still rising (queue is building) - using the latest"); return cur; }
+            if (i >= (scan ? 1 : 2) && prev != null && StillRising(keys, prev, cur)) { Log.Fill("  counts still rising (queue is building) - using the latest"); return cur; }
             prev = cur;
         }
         throw new InvalidOperationException("ammo OCR never stable");
+    }
+
+    /// <summary>Real count of ONE item while the queue keeps building: one quick look. Null if it could not be read.</summary>
+    public int? CountNow(string key)
+    {
+        LastKnown.Remove(key, out var known);   // no last-known fallback: only a real reading counts
+        try { return ReadOnce(new[] { key }).TryGetValue(key, out var n) && n > 0 ? n : null; } finally { if (known > 0) LastKnown[key] = known; }
     }
 
     internal static bool StillRising(IEnumerable<string> keys, Dictionary<string, int> prev, Dictionary<string, int> cur) =>

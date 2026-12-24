@@ -6,8 +6,11 @@ namespace ProjectIntercept.Game;
 /// </summary>
 public sealed class BuildClock
 {
-    readonly ItemDef _a; int? _last; double _t, _dt, _cand; int _built;
+    readonly ItemDef _a; int? _last; double _t, _dt, _cand; int _built; readonly List<(int n, double s)> _hist = new();
     public BuildClock(ItemDef a) { _a = a; }
+
+    /// <summary>Seconds per item over the last ~16 builds; null until something was measured. Drives the time left.</summary>
+    public double? Live { get; private set; }
 
     /// <summary>The queue right after ordering.</summary>
     public void Mark(int? q, double t) { _last = q; _t = t; }
@@ -17,7 +20,7 @@ public sealed class BuildClock
     {
         int from = _last ?? 0; double el = t - _t, obs; Mark(q, t);
         if (from <= 0) return false;
-        if (q > from) { _built = 0; _dt = 0; return false; }                   // misread
+        if (q > from) { _built = 0; _dt = 0; _hist.Clear(); return false; }    // misread
         if (q == 0)                                                            // ran dry (or misread): only says "at least this fast", so at most halve per step
         {
             _built = 0; _dt = 0; obs = el * 2 / from;
@@ -26,6 +29,11 @@ public sealed class BuildClock
         }
         else
         {
+            if (el * 2 >= (from - q) * _a.Sec / 5)                             // a drop 5x too fast is a misread
+            {
+                _hist.Add((from - q, el)); while (_hist.Sum(h => h.n) - _hist[0].n >= 16) _hist.RemoveAt(0);
+                int n = _hist.Sum(h => h.n); if (n >= 4) Live = Math.Round(_hist.Sum(h => h.s) * 2 / n, 2);
+            }
             _built += from - q; _dt += el; if (_built < 16) return false;      // fewer is too coarse: 2 lines finish in pairs
             obs = _dt * 2 / _built; _built = 0; _dt = 0;
         }

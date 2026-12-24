@@ -21,13 +21,14 @@ public sealed class FillStatus
     public int Cycle;
     public Dictionary<string, int> Have = new();
     public Dictionary<string, int> Queued = new();
+    public Dictionary<string, double> Speed = new();   // seconds per item measured from the queue right now, for the time left
 
     public void Publish(IReadOnlyDictionary<string, int> goal, Catalog cat)
     {
         var items = goal.Keys.OrderBy(k => k).Select(k =>
         {
             var d = cat.Find(k); Have.TryGetValue(k, out var h); Queued.TryGetValue(k, out var q);
-            return new StatusItem(k, Have.ContainsKey(k) ? h : null, goal[k], q, d?.Sec ?? 0, d?.Price ?? 0);
+            return new StatusItem(k, Have.ContainsKey(k) ? h : null, goal[k], q, Speed.TryGetValue(k, out var s) ? s : d?.Sec ?? 0, d?.Price ?? 0);
         }).ToList();
         Current = new StatusSnapshot(DateTime.Now, Phase, Cycle, Cash, items);
         try { File.WriteAllText(Path.Combine(AppPaths.Data, "status.json"), JsonSerializer.Serialize(Current, new JsonSerializerOptions { WriteIndented = true })); } catch { }
@@ -47,6 +48,8 @@ public static class ScanRequests
         lock (Pending) Pending.Add(tcs);
         return tcs.Task;
     }
+
+    public static bool Waiting { get { lock (Pending) return Pending.Count > 0; } }
 
     internal static List<TaskCompletionSource<ScanResult>> Take() { lock (Pending) { var l = Pending.ToList(); Pending.Clear(); return l; } }
 }
