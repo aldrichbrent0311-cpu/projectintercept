@@ -130,16 +130,18 @@ public sealed class AssemblyUi
         _st.Queued = new();
         if (ReadQueue() != 0) { Log.Fill($"  queue not empty before starting {a.Key} - waiting for it to finish first"); _st.Phase = "waiting for the old queue to finish"; publish(); WaitIdle(1700, publish); }   // 65 of the slowest item (GBI 49.5 s, 2 lines) = ~27 min
         var (bx, by) = FindButton(a); int sent = 0, stalls = 0; bool verified = false; _st.Have.TryGetValue(a.Key, out var baseHave);
+        var speed = new BuildClock(a); var clock = System.Diagnostics.Stopwatch.StartNew();
         while (sent < total && stalls < 60)
         {
             if (!wanted()) { Log.Fill($"  {a.Key} is no longer on the list - no more orders"); break; }
             var qn = ReadQueue();
             if (qn == null) { RunControl.Nap(3000); stalls++; continue; }
-            int q = qn.Value, free = QueueCap - q;
+            int q = qn.Value, free = QueueCap - q; var oldSec = a.Sec;
+            if (speed.Read(q, clock.Elapsed.TotalSeconds)) Log.Fill($"  {a.Key}: builds in ~{a.Sec}s each now, not {oldSec}s (measured from the queue)");
             if (free <= 0) { RunControl.Nap((int)(a.Sec * 2000)); continue; }                       // full: wait for ~4 builds
             int n = Math.Min(free, total - sent); var sw = System.Diagnostics.Stopwatch.StartNew();
             Input.BurstClick(bx, by, n);
-            Thread.Sleep(800); var q2 = ReadQueue();
+            Thread.Sleep(800); var q2 = ReadQueue(); speed.Mark(q2, clock.Elapsed.TotalSeconds);
             if (q2 == 0 && Has(new[] { (Roblox.CW - 560) / 2, 55, 560, 55 }, @"MOVE\s*TO\s*YOUR|CONTROL\s*DOOR"))   // "MOVE TO YOUR FACTORY CONTROL DOOR TO ASSEMBLE ROCKETS"
             { AppState.NotAtDoor = true; throw new InvalidOperationException("E-NOT-AT-DOOR too far from the factory door to build - the supervisor will walk there again"); }
             if (!verified) { VerifyCrafting(a); verified = true; }

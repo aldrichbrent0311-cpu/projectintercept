@@ -56,6 +56,13 @@ static class Program
         Check("old walk format", Walk.Parse("[{\"t\":5,\"vk\":87,\"down\":true}]")[0] == new WalkEvent(5, 87, true));
         Dictionary<string, int> C(int n) => new() { ["MQ9"] = n }; var one = new[] { "MQ9" };
         Check("rising counts", AmmoReader.StillRising(one, C(1067), C(1071)) && !AmmoReader.StillRising(one, C(1067), C(106)) && !AmmoReader.StillRising(one, C(1067), new()));
+        double Learn(double real, params int[] misread)   // 60 queued, 10 s waits, saved time 4 s
+        {
+            var it = new ItemDef { Key = "T", Sec = 4 }; var bc = new BuildClock(it);
+            for (int i = 0; i < 40; i++) { bc.Mark(60, i * 20); bc.Read(misread.Contains(i) ? 0 : Math.Max(0, 60 - (int)(20 / real)), i * 20 + 10); }
+            return it.Sec;
+        }
+        Check("build speed", Learn(4) == 4 && Learn(4, 3) == 4 && Math.Abs(Learn(1.2) - 1.2) < 0.15 && Learn(0.2) < 0.5 && Learn(8) > 6);
         if (Environment.GetEnvironmentVariable("PROJECTINTERCEPT_HOME") != null)   // writes list.json: only in a throwaway data folder
         { GoalList.Set("GRAD", 5); GoalList.Set("MQ9", 7); Check("clear list", GoalList.Clear().Count == 2 && GoalList.Read(cat.Has).Count == 0 && GoalList.Clear().Count == 0); }
         return bad;

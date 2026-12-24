@@ -12,7 +12,7 @@ public sealed class ItemDef
     public string Key { get; init; }
     public string Name { get; init; }
     public double Price { get; init; }
-    public double Sec { get; init; }                 // build seconds per item
+    public double Sec { get; set; }                  // build seconds per item; BuildClock corrects it while ordering
     public Division Tab { get; init; }
     public string Group { get; init; }               // defense | rockets | ballistic | cruise | drones
     public string Pill { get; init; }                // ballistic filter: standard | hypersonic | nuclear
