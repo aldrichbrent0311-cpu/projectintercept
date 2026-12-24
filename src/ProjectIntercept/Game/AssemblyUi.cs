@@ -8,6 +8,7 @@ public sealed class AssemblyUi
 {
     readonly ScreenProfile _p; readonly Catalog _cat; readonly FillStatus _st;
     readonly Glyphs.Templates _cashTpl;
+    double _checkSec = 80;   // how long the last ammo check took
     Action<int> _queueSeen;   // every queue read with no clicks since the last one: new speed, new counts, new time left
     public int QueueCap { get; }
 
@@ -144,8 +145,14 @@ public sealed class AssemblyUi
     public int Order(ItemDef a, int total, Action publish, Func<bool> wanted, Action scan, Func<string, int?> countNow, int goal)
     {
         _st.Queued = new(); _queueSeen = null;
-        if (ReadQueue() != 0) { Log.Fill($"  queue not empty before starting {a.Key} - waiting for it to finish first"); _st.Phase = "waiting for the old queue to finish"; publish(); FinishQueue(1700, publish, scan); }   // 65 of the slowest item (GBI 49.5 s, 2 lines) = ~27 min
-        var (bx, by) = FindButton(a); int sent = 0, stalls = 0, check = 0; bool verified = false; _st.Have.TryGetValue(a.Key, out var baseHave);
+        int sent = 0; var q0 = ReadQueue();
+        if (q0 > 0)   // already building this item (restart): carry on, those count as ordered
+        {
+            var r = _p.QueueRect; var t = Display.Text(Display.Read(r[0], r[1], r[2], r[3], 3));
+            if (a.Pat.IsMatch(t) && !_cat.Items.Any(i => i.Key != a.Key && i.Pat.IsMatch(t))) { sent = q0.Value; Log.Fill($"  queue is already building {a.Key} ({sent} waiting) - carrying on"); }
+        }
+        if (sent == 0 && q0 != 0) { Log.Fill($"  queue not empty before starting {a.Key} - waiting for it to finish first"); _st.Phase = "waiting for the old queue to finish"; publish(); FinishQueue(1700, publish, scan); }   // 65 of the slowest item (GBI 49.5 s, 2 lines) = ~27 min
+        var (bx, by) = FindButton(a); int stalls = 0, check = sent; bool verified = false, topped = false; _st.Have.TryGetValue(a.Key, out var baseHave);
         var speed = new BuildClock(a); var clock = System.Diagnostics.Stopwatch.StartNew();
         _queueSeen = seen =>
         {
@@ -157,20 +164,11 @@ public sealed class AssemblyUi
         while (sent < total && stalls < 60)
         {
             if (!wanted()) { Log.Fill($"  {a.Key} is no longer on the list - no more orders"); break; }
-            if (ScanRequests.Waiting) { Log.Fill("  /ammo asked - stopping orders to scan"); break; }
             var qn = ReadQueue();
             if (qn == null) { RunControl.Nap(3000); stalls++; continue; }
             int q = qn.Value; _queueSeen(q);
-            // after every queue's worth of orders: read the real ammo. Fast items only every 5 queues, or the lines would run dry while we look
-            if (sent - check >= QueueCap && (q * a.Sec / 2 >= 85 || sent - check >= 5 * QueueCap))
-            {
-                check = sent; var was = _st.Have[a.Key]; var real = countNow(a.Key); Open(); (bx, by) = FindButton(a); qn = ReadQueue();
-                if (qn == null) continue;
-                q = qn.Value;
-                if (real is int have) { Log.Fill($"  {a.Key}: ammo check {have} (expected ~{was})"); baseHave = have + q - sent; total = Math.Min(total, sent + Math.Max(0, goal - have - q)); }   // only ever orders less; more is left to the full read at the end of the round
-                else Log.Fill($"  {a.Key}: ammo check could not read the count - carrying on");
-                _queueSeen(q); if (sent >= total) break;
-            }
+            if (ScanRequests.Waiting && (topped || q >= QueueCap - 10))   // /ammo: the queue is topped up first, then no orders until the scan is done
+            { Log.Fill("  /ammo asked - stopping orders to scan"); scan(); Open(); (bx, by) = FindButton(a); topped = false; continue; }
             int free = QueueCap - q;
             if (free <= 0) { NapOrScan((int)(a.Sec * 2000)); continue; }                       // full: wait for ~4 builds
             int n = Math.Min(free, total - sent); var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -186,8 +184,26 @@ public sealed class AssemblyUi
             sent += acc;
             int pending = q2 ?? q + n;
             _st.Queued[a.Key] = pending; _st.Have[a.Key] = baseHave + Math.Max(0, sent - pending); _st.Phase = $"ordering {a.Key}  {sent}/{total}"; publish();
+            if (ScanRequests.Waiting) topped = true;
+            double lasts = pending * Math.Min(a.Sec, speed.Live ?? a.Sec) / 2;   // seconds until the queue is empty
+            // after every queue's worth of orders: read the real ammo, if the queue outlasts the look (very fast items: only every 1000)
+            if (sent - check >= QueueCap && (lasts >= 1.25 * _checkSec || sent - check >= 1000) && !ScanRequests.Waiting)
+            {
+                Log.Fill($"  {a.Key}: +{acc} (queue was {q}, now ~{pending})  {sent}/{total}");
+                check = sent; var was = _st.Have[a.Key]; sw.Restart(); var real = countNow(a.Key); Open(); (bx, by) = FindButton(a); _checkSec = sw.Elapsed.TotalSeconds; qn = ReadQueue();
+                if (qn == null) continue;
+                q = qn.Value;
+                if (real is int have)
+                {
+                    Log.Fill($"  {a.Key}: ammo check {have} (expected ~{was}), took {_checkSec:N0}s"); int left = sent + Math.Max(0, goal - have - q);
+                    total = Math.Abs(have - was) <= 100 ? left : Math.Min(total, left);   // as expected: keep going to the goal without emptying the queue. A surprise can only order less until the next check agrees
+                    baseHave = have + q - sent;
+                }
+                else Log.Fill($"  {a.Key}: ammo check could not read the count - carrying on");
+                _queueSeen(q); continue;
+            }
             if (acc < n) { stalls++; Log.Fill($"  {a.Key}: only ~{acc} of {n} accepted (queue {q} -> {q2}) - out of cash? waiting 10s"); NapOrScan(10_000); }
-            else { stalls = 0; Log.Fill($"  {a.Key}: +{n} (queue was {q}, now ~{pending})  {sent}/{total}"); NapOrScan((int)(0.6 * n * a.Sec / 2 * 1000)); }   // wait ~60% of this batch so the lines never run dry
+            else { stalls = 0; Log.Fill($"  {a.Key}: +{n} (queue was {q}, now ~{pending})  {sent}/{total}"); NapOrScan((int)(1000 * Math.Min(60, 0.25 * lasts))); }   // top up at 3/4 full: even at 3x the speed the lines never run dry
         }
         return sent;
     }

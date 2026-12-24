@@ -27,10 +27,10 @@ public sealed class AmmoReader
         Dictionary<string, int> prev = null;
         for (int i = 0; i < 5; i++)
         {
-            var cur = ReadOnce(keys);
+            var cur = ReadOnce(keys); if (scan) return cur;   // /ammo: one look, so the queue does not run dry meanwhile
             if (prev != null && keys.All(k => cur.TryGetValue(k, out var a) == prev.TryGetValue(k, out var b) && a == b)) return cur;
             // items still finishing while we read: every count readable and only a little higher than last time is good enough
-            if (i >= (scan ? 1 : 2) && prev != null && StillRising(keys, prev, cur)) { Log.Fill("  counts still rising (queue is building) - using the latest"); return cur; }
+            if (i >= 2 && prev != null && StillRising(keys, prev, cur)) { Log.Fill("  counts still rising (queue is building) - using the latest"); return cur; }
             prev = cur;
         }
         throw new InvalidOperationException("ammo OCR never stable");
@@ -63,6 +63,7 @@ public sealed class AmmoReader
                 for (int row = 0; row < 16; row++)         // one inventory row per scroll notch; stop when the view stops changing (end of list)
                 {
                     var w = Display.Read(ar[0], ar[1], ar[2], ar[3], ocrScale); Parse(w, got, tkeys);
+                    if (tkeys.All(got.ContainsKey)) break;   // everything found: no need to scroll on
                     var sig = Display.Text(w); if (sig == prevSig) break; prevSig = sig;
                     Input.Scroll(sc[0], sc[1], _p.ScrollStep);
                 }

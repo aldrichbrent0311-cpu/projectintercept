@@ -151,7 +151,7 @@ public sealed class SlashBot
     async Task AmmoAsync(JsonNode e, CancellationToken ct)
     {
         var scan = ScanRequests.Request(); Log.Event("DISCORD /ammo requested");
-        await ReplyAsync(e, null, new { title = ":hourglass_flowing_sand: Scanning ammo...", description = "Opening the inventory and reading every missile. Orders stop while it looks, then carry on. Usually takes 2 to 5 min.", color = 16705372 });
+        await ReplyAsync(e, null, new { title = ":hourglass_flowing_sand: Scanning ammo...", description = "Opening the inventory and reading every missile. The queue is topped up, then orders stop while it looks. Usually takes 2 to 3 min.", color = 16705372 });
         object embed;
         if (await Task.WhenAny(scan, Task.Delay(TimeSpan.FromMinutes(8), ct)) == scan)
         {
