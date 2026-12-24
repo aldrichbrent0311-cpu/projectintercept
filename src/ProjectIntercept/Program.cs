@@ -7,6 +7,7 @@ using ProjectIntercept.Supervision;
 using ProjectIntercept.Tools;
 using ProjectIntercept.UI;
 using ProjectIntercept.Watcher;
+using ProjectIntercept.Discord;
 
 namespace ProjectIntercept;
 
@@ -24,7 +25,9 @@ static class Program
         using var single = new Mutex(true, "ProjectIntercept.Single", out var first);
         if (!first) { ShowRunning(); return 0; }
         ApplicationConfiguration.Initialize(); GoalList.EnsureFile();
-        Application.Run(new MainForm(Settings.Load()));
+       var settings = Settings.Load();
+using var ieaPromoter = new IeaPromoter();
+Application.Run(new MainForm(settings));
         return 0;
     }
 
