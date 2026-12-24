@@ -162,7 +162,7 @@ public sealed class AssemblyUi
             if (qn == null) { RunControl.Nap(3000); stalls++; continue; }
             int q = qn.Value; _queueSeen(q);
             // after every queue's worth of orders: read the real ammo. Fast items only every 5 queues, or the lines would run dry while we look
-            if (sent - check >= QueueCap && (q * a.Sec / 2 >= 45 || sent - check >= 5 * QueueCap))
+            if (sent - check >= QueueCap && (q * a.Sec / 2 >= 85 || sent - check >= 5 * QueueCap))
             {
                 check = sent; var was = _st.Have[a.Key]; var real = countNow(a.Key); Open(); (bx, by) = FindButton(a); qn = ReadQueue();
                 if (qn == null) continue;
