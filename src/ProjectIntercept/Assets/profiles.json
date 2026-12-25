@@ -292,5 +292,221 @@
    327,
    660
   ]
+ },
+ "1920x1017": {
+  "note": "Alias of 1920x1009 for taskbar/border height variance on 1920x1080.",
+  "Scale": 1.0,
+  "ScrollStep": -240,
+  "AsmX": [
+   1337,
+   290
+  ],
+  "TabAttack": [
+   696,
+   391
+  ],
+  "TabDefense": [
+   960,
+   391
+  ],
+  "SubRockets": [
+   669,
+   435
+  ],
+  "InvX": [
+   1315,
+   282
+  ],
+  "InvAmmo": [
+   1078,
+   342
+  ],
+  "List": [
+   960,
+   617
+  ],
+  "CardRect": [
+   570,
+   422,
+   780,
+   315
+  ],
+  "BtnYMin": 447,
+  "BtnYMax": 717,
+  "QueueRect": [
+   570,
+   745,
+   780,
+   70
+  ],
+  "AsmTitle": [
+   570,
+   267,
+   800,
+   40
+  ],
+  "InvTitle": [
+   580,
+   262,
+   400,
+   40
+  ],
+  "AmmoRect": [
+   580,
+   367,
+   740,
+   360
+  ],
+  "AmmoScroll": [
+   950,
+   577
+  ],
+  "CashMode": "hud",
+  "CashRect": [
+   30,
+   940,
+   292,
+   40
+  ],
+  "CashThresh": 224,
+  "GlyphFile": "glyphs_1920x1009.json",
+  "SubX": {
+   "rockets": 669,
+   "ballistic": 863,
+   "cruise": 1057,
+   "drones": 1251
+  },
+  "PillX": {
+   "standard": 864,
+   "hypersonic": 982,
+   "nuclear": 1100
+  },
+  "PillDY": 33,
+  "InvStrike": [
+   978,
+   342
+  ],
+  "InvAirDef": [
+   859,
+   342
+  ],
+  "FactoryRect": [
+   15,
+   640,
+   340,
+   100
+  ],
+  "FactoryX": [
+   327,
+   660
+  ]
+ },
+ "1920x976": {
+  "note": "Alias of 1920x1009 for shorter client height on 1920x1080.",
+  "Scale": 1.0,
+  "ScrollStep": -240,
+  "AsmX": [
+   1337,
+   290
+  ],
+  "TabAttack": [
+   696,
+   391
+  ],
+  "TabDefense": [
+   960,
+   391
+  ],
+  "SubRockets": [
+   669,
+   435
+  ],
+  "InvX": [
+   1315,
+   282
+  ],
+  "InvAmmo": [
+   1078,
+   342
+  ],
+  "List": [
+   960,
+   617
+  ],
+  "CardRect": [
+   570,
+   422,
+   780,
+   315
+  ],
+  "BtnYMin": 447,
+  "BtnYMax": 717,
+  "QueueRect": [
+   570,
+   745,
+   780,
+   70
+  ],
+  "AsmTitle": [
+   570,
+   267,
+   800,
+   40
+  ],
+  "InvTitle": [
+   580,
+   262,
+   400,
+   40
+  ],
+  "AmmoRect": [
+   580,
+   367,
+   740,
+   360
+  ],
+  "AmmoScroll": [
+   950,
+   577
+  ],
+  "CashMode": "hud",
+  "CashRect": [
+   30,
+   940,
+   292,
+   40
+  ],
+  "CashThresh": 224,
+  "GlyphFile": "glyphs_1920x1009.json",
+  "SubX": {
+   "rockets": 669,
+   "ballistic": 863,
+   "cruise": 1057,
+   "drones": 1251
+  },
+  "PillX": {
+   "standard": 864,
+   "hypersonic": 982,
+   "nuclear": 1100
+  },
+  "PillDY": 33,
+  "InvStrike": [
+   978,
+   342
+  ],
+  "InvAirDef": [
+   859,
+   342
+  ],
+  "FactoryRect": [
+   15,
+   640,
+   340,
+   100
+  ],
+  "FactoryX": [
+   327,
+   660
+  ]
  }
 }
